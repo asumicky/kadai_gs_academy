@@ -147,8 +147,6 @@ deleteDoc(doc(database, "members", loginUserId, "expenseRecords", id));
 
 ## 使っているFirebaseの関数
 
-Firebaseが決めた名前なので、変えられない。
-
 | 関数 | やること |
 |---|---|
 | `initializeApp` | Firebaseを使い始める準備 |
