@@ -52,7 +52,7 @@ console.log("firebase ok"); // ブラウザのコンソールで接続確認
 
 // 認証とDBのインスタンスを取得
 const auth = getAuth(app);
-const db = getFirestore(app);
+const database = getFirestore(app);
 const provider = new GoogleAuthProvider(); // Googleでログインするための設定
 
 
@@ -93,8 +93,8 @@ function todayString() {
 dateInput.value = todayString();
 
 // ログイン中のユーザーID（uid）を保持する変数
-// Firestore のパス「users/{uid}/transactions」に使う
-let currentUid = null; //null：中身を空にした状態
+// Firestore のパス「members/{uid}/expenseRecords」に使う
+let loginUserId = null; //null：中身を空にした状態
 
 // onSnapshot（Firestoreの見張り役）を止めるための関数を入れておく変数
 // onSnapshot を呼ぶと「見張りをやめる関数」が返ってくるので、それをここに保存する
@@ -131,7 +131,7 @@ logoutBtn.addEventListener("click", () => {
 onAuthStateChanged(auth, (loginUser) => {
     if(loginUser){
         // ログイン中
-        currentUid = loginUser.uid;
+        loginUserId = loginUser.uid;
         emailDisplay.textContent = loginUser.email;// メールアドレスを表示
         loginBtn.style.display = "none";
         logoutBtn.style.display = "inline";
@@ -139,7 +139,7 @@ onAuthStateChanged(auth, (loginUser) => {
         startListening(); // Firestore のリアルタイム取得を開始
     } else {
         // 未ログイン（またはログアウト直後）
-        currentUid = null;
+        loginUserId = null;
         emailDisplay.textContent = "";
         loginBtn.style.display = "inline";
         logoutBtn.style.display = "none";
@@ -153,6 +153,81 @@ onAuthStateChanged(auth, (loginUser) => {
         }
     }
 });
+
+
+
+// =============================================
+// 登録ボタンの処理
+// バリデーション → Firestore に保存 → フォームリセット
+// =============================================
+//async：「この関数の中で await を使います」という宣言
+//await：「この処理が終わるまで次に進まないで待って」という指示
+addBtn.addEventListener("click", async() => {
+    formError.textContent = "";// エラーメッセージをいったんクリア
+    
+    const selectedDate = dateInput.value;
+    const priceValue = priceInput.value;
+    const storeName = storeInput.value.trim();// trim() で前後の空白を取り除く
+
+    // バリデーション：必須項目が空なら止める
+    //! は「〜ではない」という否定の記
+    //selectedDate → 「日付が入っている」
+    //!selectedDate → 「日付が入っていない」
+    if (!selectedDate) {
+        formError.textContent = "日付を入れてください";
+        return; //ここで処理をやめる
+        //日付が空のまま保存されないように、エラーを表示したらここで止める
+    }
+    if (!priceValue) {
+        formError.textContent = "金額を入れてください";
+        return;
+    }
+    if (!storeName) {
+        formError.textContent = "店名・内容を入れてください";
+        return;
+    }
+
+    // 保存が終わるまでボタンを押せなくする（連打による二重登録を防ぐ）
+    addBtn.disabled = true;
+
+    //外とやりとりする処理には try を付けると安心
+    //await を書いたら try もセットで書く
+    try {
+        // addDoc：コレクションに新しいドキュメントを追加する
+        // パス：members/{uid}/expenseRecords
+        // ユーザーごとにデータを分けるため uid をパスに含める
+        // addDoc(保存場所, 保存するデータ)：「,」で2つの値を区切って渡す
+        await addDoc(collection(database,"members", loginUserId,"expenseRecords"), {
+            date: selectedDate, // "YYYY-MM-DD" の文字列のまま保存
+            amount: Number(priceValue), // 文字列→数値に変換して保存（数値で保存しないと集計できないため）
+            title: storeName,
+            category: categorySelect.value,
+            card: cardSelect.value,
+            payer: payerSelect.value,
+            memo: memoInput.value.trim(), //trim()：文字列の前後にある空白を取り除く
+            source: "manual",// 手入力であることの印（将来CSVインポートなどと区別するため）
+            createdAt: serverTimestamp() 
+            // 保存日時（端末の時計はずれることがあるので、世界共通のサーバー時刻で保存する）
+        });
+
+        // 保存成功後：フォームをリセットする
+        priceInput.value = "";
+        storeInput.value = "";
+        memoInput.value = "";
+        dateInput.value = todayString(); // 日付は今日に戻す
+
+    } catch (saveError){
+        // 保存失敗時：エラーを画面とコンソールに出す
+        console.error(saveError);
+        formError.textContent = "保存できませんでした: " + saveError.message;
+    } finally {
+        // 成功・失敗どちらでもボタンを押せる状態に戻す
+        addBtn.disabled = false;
+    }
+});
+
+
+
 
 
 
