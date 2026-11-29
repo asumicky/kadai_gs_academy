@@ -89,3 +89,16 @@ function todayString() {
 
 // ページを開いたとき、日付フィールドに今日の日付をセット
 dateInput.value = todayString();
+
+// ログイン中のユーザーID（uid）を保持する変数
+// Firestore のパス「users/{uid}/transactions」に使う
+let currentUid = null; //null：中身を空にした状態
+
+// onSnapshot（Firestoreの見張り役）を止めるための関数を入れておく変数
+// onSnapshot を呼ぶと「見張りをやめる関数」が返ってくるので、それをここに保存する
+// ログアウトしたときに unsubscribe() を呼んで、前の人のデータの見張りを止めるためこの場所に記載している
+// 最初はまだ見張っていないので null（空っぽ）にしておく
+let unsubscribe = null;
+
+
+
