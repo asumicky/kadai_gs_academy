@@ -1,115 +1,114 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="js">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>支出管理アプリ</title>
-  <!-- スタイルシートの読み込み -->
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家計管理アプリ</title>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <h1>支出管理アプリ</h1>
-
-  <!-- ===== 認証エリア =====
+    <h1>支出管理アプリ</h1>
+    
+    <!-- ===== 認証エリア =====
        ログイン前：loginBtn だけ表示
        ログイン後：userInfo（メールアドレス）と logoutBtn を表示
        表示/非表示の切り替えは main.js の onAuthStateChanged で行う -->
-  <div id="authArea">
-    <button id="loginBtn">Googleでログイン</button>
-    <span id="userInfo"></span>  <!-- ログイン中のメールアドレスが入る -->
-    <button id="logoutBtn" style="display:none;">ログアウト</button>
-  </div>
+    <div id="authArea">
+        <button id="loginBtn">Googleでログイン</button>
+        <span id="userInfo"></span>  <!-- ログイン中のメールアドレスが入る -->
+        <button id="logoutBtn" style="display:none;">ログアウト</button>
+    </div>
 
-  <!-- ===== アプリ本体 =====
+    <!-- ===== アプリ本体 =====
        未ログイン時は style="display:none" で隠す
        ログインしたら main.js が display:block に切り替える -->
-  <div id="appArea" style="display:none;">
+    <div id="appArea" style="display:none;">
+        
+        <!-- ===== 支出登録フォーム ===== -->
+        <h2>支出を登録する</h2>
 
-    <!-- ===== 支出登録フォーム ===== -->
-    <h2>支出を登録する</h2>
+        <!-- バリデーションエラーのメッセージ表示欄（通常は空） -->
+        <div id="formError" style="color:red;"></div>
 
-    <!-- バリデーションエラーのメッセージ表示欄（通常は空） -->
-    <div id="formError" style="color:red;"></div>
+        <!-- 日付：type="date" にするとブラウザのカレンダーUIが使える -->
+        <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="date">
+        </div>
 
-    <!-- 日付：type="date" にするとブラウザのカレンダーUIが使える -->
-    <div class="form-group">
-      <label>日付</label>
-      <input type="date" id="date">
-    </div>
+        <!-- 金額：type="number" にすると数字キーボードが出る（スマホ） -->
+        <div class="form-group">
+            <label>金額（円）</label>
+            <input type="number" id="amount" placeholder="例：1980" min="1">
+        </div>
 
-    <!-- 金額：type="number" にすると数字キーボードが出る（スマホ） -->
-    <div class="form-group">
-      <label>金額（円）</label>
-      <input type="number" id="amount" placeholder="例：1980" min="1">
-    </div>
+        <!-- 店名・内容：自由テキスト -->
+        <div class="form-group">
+            <label>店名・内容</label>
+            <input type="text" id="title" placeholder="例：ちいかわマーケット">
+        </div>
 
-    <!-- 店名・内容：自由テキスト -->
-    <div class="form-group">
-      <label>店名・内容</label>
-      <input type="text" id="title" placeholder="例：ちいかわマーケット">
-    </div>
+        <!-- カテゴリ -->
+        <div class="form-group">
+            <label>カテゴリ</label>
+            <select id="category">
+                <option value="推し活">推し活</option>
+                <option value="仕事">仕事</option>
+                <option value="子ども">子ども</option>
+                <option value="サブスク">サブスク</option>
+                <option value="携帯・通信">携帯・通信</option>
+                <option value="食費">食費</option>
+                <option value="日用品">日用品</option>
+                <option value="交通">交通</option>
+                <option value="住居・光熱">住居・光熱</option>
+                <option value="その他">その他</option>
+            </select>
+        </div>
 
-    <!-- カテゴリ：選択肢は仕様書で固定。追加・編集機能は作らない -->
-    <div class="form-group">
-      <label>カテゴリ</label>
-      <select id="category">
-        <option value="推し活">推し活</option>
-        <option value="仕事">仕事</option>
-        <option value="子ども">子ども</option>
-        <option value="サブスク">サブスク</option>
-        <option value="携帯・通信">携帯・通信</option>
-        <option value="食費">食費</option>
-        <option value="日用品">日用品</option>
-        <option value="交通">交通</option>
-        <option value="住居・光熱">住居・光熱</option>
-        <option value="その他">その他</option>
-      </select>
-    </div>
+        <!-- 支払いカード：どのカードで払ったかを記録する -->
+        <div class="form-group">
+            <label>支払いカード</label>
+            <select id="card">
+                <option value="セゾン">セゾン</option>
+                <option value="楽天">楽天</option>
+                <option value="その他">その他</option>
+                <option value="現金">現金</option>
+            </select>
+        </div>
 
-    <!-- 支払いカード：どのカードで払ったかを記録する -->
-    <div class="form-group">
-      <label>支払いカード</label>
-      <select id="card">
-        <option value="セゾン">セゾン</option>
-        <option value="楽天">楽天</option>
-        <option value="その他">その他</option>
-        <option value="現金">現金</option>
-      </select>
-    </div>
+        <!-- 誰の分：家族の中の誰の支出かを記録する -->
+        <div class="form-group">
+            <label>誰の分</label>
+            <select id="payer">
+                <option value="自分">自分</option>
+                <option value="夫">夫</option>
+                <option value="家族共通">家族共通</option>
+            </select>
+        </div>
 
-    <!-- 誰の分：家族の中の誰の支出かを記録する -->
-    <div class="form-group">
-      <label>誰の分</label>
-      <select id="payer">
-        <option value="自分">自分</option>
-        <option value="夫">夫</option>
-        <option value="家族共通">家族共通</option>
-      </select>
-    </div>
+        <!-- メモ：任意入力。空でも登録できる -->
+        <div class="form-group">
+            <label>メモ（任意）</label>
+            <input type="text" id="memo" placeholder="メモ：（例）友達のプレゼントとして購入">
+        </div>
 
-    <!-- メモ：任意入力。空でも登録できる -->
-    <div class="form-group">
-      <label>メモ（任意）</label>
-      <input type="text" id="memo" placeholder="任意">
-    </div>
+        <!-- 登録ボタン：クリックで main.js の addDoc 処理が動く -->
+        <button id="addBtn">登録する</button>
 
-    <!-- 登録ボタン：クリックで main.js の addDoc 処理が動く -->
-    <button id="addBtn">登録する</button>
+        <!-- ===== 支出一覧 ===== -->
+        <h2>支出一覧</h2>
 
-    <!-- ===== 支出一覧 ===== -->
-    <h2>支出一覧</h2>
+        <!-- 今月分の合計金額。onSnapshot で自動更新される -->
+        <p>今月の合計：<strong id="monthTotal">¥0</strong></p>
 
-    <!-- 今月分の合計金額。onSnapshot で自動更新される -->
-    <p>今月の合計：<strong id="monthTotal">¥0</strong></p>
+        <!-- 支出の一覧。1件ずつ <li> として main.js が動的に追加する -->
+        <ul id="list"></ul>
 
-    <!-- 支出の一覧。1件ずつ <li> として main.js が動的に追加する -->
-    <ul id="list"></ul>
-
-  </div><!-- /#appArea -->
-
-  <!-- JS を type="module" で読み込む
+    </div>  <!-- /#appArea -->
+    
+    <!-- JS を type="module" で読み込む
        "module" にすることで import/export 構文（ESモジュール）が使えるようになる
        Firebase SDK はモジュール形式なので必須 -->
-  <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
