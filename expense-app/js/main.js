@@ -102,3 +102,14 @@ let unsubscribe = null;
 
 
 
+// =============================================
+// ログインボタンの処理
+// =============================================
+loginBtn.addEventListener("click", () => {
+    // signInWithPopup：別ウィンドウでGoogle認証画面を開く
+    // ログイン成功後、onAuthStateChanged が自動的に呼ばれる
+    signInWithPopup(auth,provider).catch((err)=> {
+    console.error(err);
+    alert("ログインに失敗しました: " + err.message);
+    });
+});
