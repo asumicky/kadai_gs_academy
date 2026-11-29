@@ -63,6 +63,39 @@ service cloud.firestore {
 - そのため、入力欄が親の枠より少し大きくなって、右側にはみ出してしまう
 - `box-sizing: border-box` を付けると、`padding` と枠線も**含めて** `width: 100%` になるので、はみ出さずに横幅がぴったりそろう
 
+### `if` と `try` / `catch` / `finally` の違い
+
+**`if`：結果がわかっている条件を、自分でチェックする**
+
+日付が空かどうかは、入力欄を見ればすぐわかる。
+
+```js
+if (!selectedDate) {
+  formError.textContent = "日付を入れてください";
+  return;
+}
+```
+
+**`try` / `catch`：やってみるまで結果がわからない処理に備える**
+
+保存できるかどうかは、ネットの状態や権限によるので、やってみるまでわからない。
+`try` で保存を試し、失敗したら `catch` で画面にエラーを出す。
+
+**`finally`：成功しても失敗しても、最後に必ずやる**
+
+保存中は連打を防ぐため、登録ボタンを押せなくしている。
+`finally` でボタンを元に戻すので、保存に失敗してもボタンが押せないまま固まらない。
+
+```js
+try {
+  await addDoc(...);         // 保存してみる
+} catch (saveError) {
+  formError.textContent = "保存できませんでした: " + saveError.message;
+} finally {
+  addBtn.disabled = false;   // 成功でも失敗でもボタンを戻す
+}
+```
+
 
 
 ## データの持ち方（Firestore）
