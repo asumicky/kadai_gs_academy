@@ -29,6 +29,7 @@ import {
   deleteDoc,        // ドキュメントを削除
   serverTimestamp   // Firestoreサーバーの現在時刻を使う（端末の時刻ではなく）
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { use } from "react";
 
 
 // =============================================
@@ -58,21 +59,21 @@ const provider = new GoogleAuthProvider(); // Googleでログインするため�
 // =============================================
 // DOM要素の取得（HTML の id と対応）
 // =============================================
-const loginBtn = document.getElementById("loginBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-const userInfo = document.getElementById("userInfo");   // メールアドレス表示欄
-const appArea = document.getElementById("appArea");     // フォーム全体の枠
-const dateInput = document.getElementById("date");
-const amountInput = document.getElementById("amount");
-const titleInput = document.getElementById("title");
-const categorySelect = document.getElementById("category");
-const cardSelect = document.getElementById("card");
-const payerSelect = document.getElementById("payer");
-const memoInput = document.getElementById("memo");
-const addBtn = document.getElementById("addBtn");
-const list = document.getElementById("list");           // 支出一覧
-const monthTotal = document.getElementById("monthTotal"); // 今月の合計表示
-const formError = document.getElementById("formError"); // エラーメッセージ表示欄
+const loginBtn = document.getElementById("btn-login");
+const logoutBtn = document.getElementById("btn-logout");
+const userInfo = document.getElementById("user-info");   // メールアドレス表示欄
+const appArea = document.getElementById("app-area");     // フォーム全体の枠
+const dateInput = document.getElementById("input-date");
+const amountInput = document.getElementById("input-amount");
+const titleInput = document.getElementById("input-title");
+const categorySelect = document.getElementById("select-category");
+const cardSelect = document.getElementById("select-card");
+const payerSelect = document.getElementById("select-payer");
+const memoInput = document.getElementById("input-memo");
+const addBtn = document.getElementById("btn-add");
+const list = document.getElementById("expense-list");           // 支出一覧
+const monthTotal = document.getElementById("month-total"); // 今月の合計表示
+const formError = document.getElementById("form-error"); // エラーメッセージ表示欄
 
 // 端末の時刻（日本時間）で "YYYY-MM-DD" を作る
 function todayString() {
@@ -120,4 +121,15 @@ loginBtn.addEventListener("click", () => {
 // =============================================
 logoutBtn.addEventListener("click", () => {
     signOut(auth);
+});
+
+
+// =============================================
+// 認証状態の監視
+// =============================================
+onAuthStateChanged(auth, (user) => {
+    if(user){
+        // ログイン中
+        currentUid = user.uid;
+    }
 });
