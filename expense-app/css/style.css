@@ -47,3 +47,54 @@
     box-sizing: border-box;
     font-size: 1em;
     }
+
+    /* 汎用ボタンの基本スタイル */
+    button {
+    padding: 8px 16px;
+    font-size: 1em;
+    cursor: pointer;
+    }
+
+    /* 登録ボタンだけ青色にして目立たせる */
+    #addBtn {
+    margin-top: 8px;
+    background: #4285f4;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    }
+
+
+
+
+    /* =============================================
+   支出一覧
+   ============================================= */
+
+    /* ul のデフォルトの点（・）とインデントを消す */
+    ul#list {
+    list-style: none;
+    padding: 0;
+    }
+
+    /* 1件ずつの行：左に内容、右に削除ボタンを並べる */
+    ul#list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px solid #eee; /* 区切り線 */
+    font-size: 0.95em;
+    }
+
+    /* 削除ボタン：目立たない見た目にする（誤タップ防止） */
+    ul#list li .delete-btn {
+    background: none;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 0.8em;
+    color: #999;
+    cursor: pointer;
+    padding: 2px 6px;
+    flex-shrink: 0; /* テキストが長くてもボタンが縮まないようにする */
+    }
