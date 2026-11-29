@@ -227,7 +227,71 @@ addBtn.addEventListener("click", async() => {
 });
 
 
+// =============================================
+// Firestore のリアルタイム取得
+// onSnapshot：データが変わるたびに自動で呼ばれる
+// ログインしたら startListening() を呼んで開始する
+// =============================================
 
+function startListening() {
+    // すでに監視中なら止めてから始める（監視が二重にならないようにする）
+    if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+    }
+
+    // クエリ（取り出し方の注文）：自分の expenseRecords（支出記録）を日付の新しい順に取得
+    const q = query (
+        collection(database, "members", loginUserId, "expenseRecords"), //どこから
+        orderBy("date", "desc") // どう並べるか
+        //date で並べる。desc は新しい順（大きい順）、asc だと古い順
+    )
+
+    // onSnapshot に渡した関数は、データが変わるたびに呼ばれる
+    // 戻り値は「リスナーを解除する関数」なので unsubscribe に保持する
+    unsubscribe = onSnapshot(q, (latestRecords) => { //latestRecords：引数名
+        list.innerHTML = ""; // まず一覧を空にしてから再描画
+
+        // 今月の "YYYY-MM" を取得（例："2026-11"）
+        const thisMonth = todayString ().slice (0, 7);
+        let total = 0;
+
+        latestRecords.forEach(record => { //record：支出1件分（引数名）
+            const r = record.data(); // 支出1件分のデータを取得
+
+            // 今月分だけ合計に加算
+            // d.date が "2026-11-29" なら先頭7文字 "2026-11" と比較
+            if (r.date && r.data.startsWith(thisMonth)) {
+                total += r.amount;
+            }
+
+            // 一覧に1行追加
+            const li = document.createElement("li");
+            const displayDate = r.date ? r.date.slice(5).replace("-","/"):""; // "2026-11-29" → "11/29"
+            // textContent で文字を入れる
+            const span = document.createElement("span");
+            span.textContent = `${displayDate} ${r.title} 【${r.category}】 ¥${Number(r.amount).toLocaleString()}`;
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.textContent = "削除";
+            // data-id にドキュメントID（Firestoreが自動生成した一意のID）を持たせる
+            // 削除ボタンを押したときに、どのドキュメントを消すか特定するために使う
+            deleteBtn.dataset.id = record.id;
+
+            li.appendChild(span);
+            li.appendChild(deleteBtn);
+            expenseList.appendChild(li);
+        });
+
+            // 今月の合計をカンマ区切りで表示
+            monthTotal.textContent = "¥" + total.toLocaleString();
+        } , (loadError)=> {
+            // 読み込みに失敗したとき（権限エラー、テストモードの期限切れなど）
+            console.error(loadError);
+            formError.textContent = "一覧を読み込めませんでした" + loadError.message;
+        });
+    } 
 
 
 
