@@ -29,7 +29,6 @@ import {
   deleteDoc,        // ドキュメントを削除
   serverTimestamp   // Firestoreサーバーの現在時刻を使う（端末の時刻ではなく）
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { use } from "react";
 
 
 // =============================================
@@ -170,7 +169,7 @@ addBtn.addEventListener("click", async() => {
     const storeName = storeInput.value.trim();// trim() で前後の空白を取り除く
 
     // バリデーション：必須項目が空なら止める
-    //! は「〜ではない」という否定の記
+    //! は「〜ではない」という否定の記号
     //selectedDate → 「日付が入っている」
     //!selectedDate → 「日付が入っていない」
     if (!selectedDate) {
@@ -178,7 +177,7 @@ addBtn.addEventListener("click", async() => {
         return; //ここで処理をやめる
         //日付が空のまま保存されないように、エラーを表示したらここで止める
     }
-    if (!priceValue) {
+    if (!priceValue || Number(priceValue) <= 0) {
         formError.textContent = "金額を入れてください";
         return;
     }
@@ -250,7 +249,7 @@ function startListening() {
     // onSnapshot に渡した関数は、データが変わるたびに呼ばれる
     // 戻り値は「リスナーを解除する関数」なので unsubscribe に保持する
     unsubscribe = onSnapshot(q, (latestRecords) => { //latestRecords：引数名
-        list.innerHTML = ""; // まず一覧を空にしてから再描画
+        expenseList.innerHTML = ""; // まず一覧を空にしてから再描画
 
         // 今月の "YYYY-MM" を取得（例："2026-11"）
         const thisMonth = todayString ().slice (0, 7);
@@ -260,8 +259,8 @@ function startListening() {
             const r = record.data(); // 支出1件分のデータを取得
 
             // 今月分だけ合計に加算
-            // d.date が "2026-11-29" なら先頭7文字 "2026-11" と比較
-            if (r.date && r.data.startsWith(thisMonth)) {
+            // r.date が "2026-11-29" なら先頭7文字 "2026-11" と比較
+            if (r.date && r.date.startsWith(thisMonth)) {
                 total += r.amount;
             }
 
@@ -289,9 +288,28 @@ function startListening() {
         } , (loadError)=> {
             // 読み込みに失敗したとき（権限エラー、テストモードの期限切れなど）
             console.error(loadError);
-            formError.textContent = "一覧を読み込めませんでした" + loadError.message;
+            formError.textContent = "一覧を読み込めませんでした: " + loadError.message;
         });
     } 
 
 
+// =============================================
+// 削除ボタンの処理（イベント委譲）
+// 各 <li> にクリックの処理を付けるのではなく親の <ul> に1つだけ付ける
+// 削除ボタンはJSで後から作るので1つずつ処理を付けるのは手間がかかる
+// そこで、クリックが親の <ul> に伝わってくる仕組み（バブリング）を使っている
+// =============================================
+expenseList.addEventListener("click", async(clickEvent) => {
+    if(clickEvent.target.classList.contains("delete-btn")) {
+        const id = clickEvent.target.dataset.id; // data-id からドキュメントIDを取得
+        try {
+            // deleteDoc：指定したドキュメントを削除
+            // 削除後、onSnapshot が反応して一覧と合計が自動更新される
+            await deleteDoc(doc(database, "members", loginUserId, "expenseRecords", id));
+        } catch(deleteError) {
+            console.error(deleteError);
+            alert("削除できませんでした: " +deleteError.message);
+        }
+    }
+});
 
