@@ -61,19 +61,20 @@ const provider = new GoogleAuthProvider(); // Googleでログインするため�
 // =============================================
 const loginBtn = document.getElementById("btn-login");
 const logoutBtn = document.getElementById("btn-logout");
-const userInfo = document.getElementById("user-info");   // メールアドレス表示欄
-const appArea = document.getElementById("app-area");     // フォーム全体の枠
+const emailDisplay = document.getElementById("email-display");   // メールアドレス表示欄
+const mainForm = document.getElementById("main-form");     // フォーム全体の枠
 const dateInput = document.getElementById("input-date");
-const amountInput = document.getElementById("input-amount");
-const titleInput = document.getElementById("input-title");
+const priceInput = document.getElementById("price-input");
+const storeInput = document.getElementById("store-input");
 const categorySelect = document.getElementById("select-category");
-const cardSelect = document.getElementById("select-card");
-const payerSelect = document.getElementById("select-payer");
+const cardSelect = document.getElementById("card-select");
+const payerSelect = document.getElementById("payer-select");
 const memoInput = document.getElementById("input-memo");
 const addBtn = document.getElementById("btn-add");
-const list = document.getElementById("expense-list");           // 支出一覧
+const expenseList = document.getElementById("expense-list");           // 支出一覧
 const monthTotal = document.getElementById("month-total"); // 今月の合計表示
 const formError = document.getElementById("form-error"); // エラーメッセージ表示欄
+
 
 // 端末の時刻（日本時間）で "YYYY-MM-DD" を作る
 function todayString() {
@@ -109,9 +110,9 @@ let unsubscribe = null;
 loginBtn.addEventListener("click", () => {
     // signInWithPopup：別ウィンドウでGoogle認証画面を開く
     // ログイン成功後、onAuthStateChanged が自動的に呼ばれる
-    signInWithPopup(auth,provider).catch((err)=> {
-    console.error(err);
-    alert("ログインに失敗しました: " + err.message);
+    signInWithPopup(auth,provider).catch((loginError)=> {
+    console.error(loginError);
+    alert("ログインに失敗しました: " + loginError.message);
     });
 });
 
@@ -127,9 +128,31 @@ logoutBtn.addEventListener("click", () => {
 // =============================================
 // 認証状態の監視
 // =============================================
-onAuthStateChanged(auth, (user) => {
-    if(user){
+onAuthStateChanged(auth, (loginUser) => {
+    if(loginUser){
         // ログイン中
-        currentUid = user.uid;
+        currentUid = loginUser.uid;
+        emailDisplay.textContent = loginUser.email;// メールアドレスを表示
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline";
+        mainForm.style.display = "block";
+        startListening(); // Firestore のリアルタイム取得を開始
+    } else {
+        // 未ログイン（またはログアウト直後）
+        currentUid = null;
+        emailDisplay.textContent = "";
+        loginBtn.style.display = "inline";
+        logoutBtn.style.display = "none";
+        mainForm.style.display = "none"; // フォームを隠す
+        expenseList.innerHTML = ""; // 一覧を空にする
+        monthTotal.textContent = "¥0";
+        
+        if (unsubscribe) {
+            unsubscribe(); // Firestore のリスナーを止める（データが漏れないように）
+            unsubscribe = null;
+        }
     }
 });
+
+
+

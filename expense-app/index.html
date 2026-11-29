@@ -10,19 +10,19 @@
     <h1>支出管理アプリ</h1>
     
     <!-- ===== 認証エリア =====
-       ログイン前：loginBtn だけ表示
-       ログイン後：userInfo（メールアドレス）と logoutBtn を表示
+       ログイン前：btn-login だけ表示
+       ログイン後：email-display（メールアドレス）と btn-logout を表示
        表示/非表示の切り替えは main.js の onAuthStateChanged で行う -->
     <div id="authArea">
         <button id="btn-login">Googleでログイン</button>
-        <span id="user-info"></span>  <!-- ログイン中のメールアドレスが入る -->
+        <span id="email-display"></span>  <!-- ログイン中のメールアドレスが入る -->
         <button id="btn-logout" style="display:none;">ログアウト</button>
     </div>
 
     <!-- ===== アプリ本体 =====
        未ログイン時は style="display:none" で隠す
        ログインしたら main.js が display:block に切り替える -->
-    <div id="app-area" style="display:none;">
+    <div id="main-form" style="display:none;">
 
         <!-- ===== 支出登録フォーム ===== -->
         <h2>支出を登録する</h2>
@@ -39,13 +39,13 @@
         <!-- 金額：type="number" にすると数字キーボードが出る（スマホ） -->
         <div class="form-group">
             <label>金額（円）</label>
-            <input type="number" id="input-amount" placeholder="例：1980" min="1">
+            <input type="number" id="price-input" placeholder="例：1980" min="1">
         </div>
 
         <!-- 店名・内容：自由テキスト -->
         <div class="form-group">
             <label>店名・内容</label>
-            <input type="text" id="input-title" placeholder="例：ちいかわマーケット">
+            <input type="text" id="store-input" placeholder="例：ちいかわマーケット">
         </div>
 
         <!-- カテゴリ -->
@@ -68,7 +68,7 @@
         <!-- 支払いカード：どのカードで払ったかを記録する -->
         <div class="form-group">
             <label>支払いカード</label>
-            <select id="select-card">
+            <select id="card-select">
                 <option value="セゾン">セゾン</option>
                 <option value="楽天">楽天</option>
                 <option value="その他">その他</option>
@@ -79,7 +79,7 @@
         <!-- 誰の分：家族の中の誰の支出かを記録する -->
         <div class="form-group">
             <label>誰の分</label>
-            <select id="select-payer">
+            <select id="payer-select">
                 <option value="自分">自分</option>
                 <option value="夫">夫</option>
                 <option value="家族共通">家族共通</option>
@@ -104,7 +104,7 @@
         <!-- 支出の一覧。1件ずつ <li> として main.js が動的に追加する -->
         <ul id="expense-list"></ul>
 
-    </div>  <!-- /#appArea -->
+    </div>  <!-- /#main-form -->
     
     <!-- JS を type="module" で読み込む
        "module" にすることで import/export 構文（ESモジュール）が使えるようになる
