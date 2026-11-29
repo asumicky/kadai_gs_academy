@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 支出データ：ログインしていて、かつ自分のuidのフォルダだけ読み書きできる
+    match /users/{userId}/transactions/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // 上に書いた場所以外は、すべて読み書き禁止（Firestoreは書いていない場所は自動で禁止になる）
+  }
+}
