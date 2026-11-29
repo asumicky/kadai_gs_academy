@@ -29,8 +29,20 @@
 - セキュリティルールで、ログインした本人だけが自分のデータを読み書きできるようにした
 
 ```
-allow read, write: if request.auth != null && request.auth.uid == userId;
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /members/{userId}/expenseRecords/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
 ```
+
+- `match /members/{userId}/expenseRecords/{docId}`：`members` → ユーザーのID → `expenseRecords` → 支出1件、という保存場所に対するルール
+- `request.auth != null`：ログインしている
+- `request.auth.uid == userId`：ログインした人のIDと、保存場所のIDが同じ
+- 1行目の `{database}` はFirebaseの決まった書き方で、JSの変数 `database` とは関係ない
 
 - 承認済みドメインには、使う場所（`localhost` と `asumicky.github.io`）を登録した
 
@@ -60,9 +72,9 @@ allow read, write: if request.auth != null && request.auth.uid == userId;
 支出は、ログインしたユーザーごとに分けて保存している。
 
 ```
-users（コレクション）
+members（コレクション）
  └ {uid}（ドキュメント）
-     └ transactions（コレクション）
+     └ expenseRecords（コレクション）
          └ {ドキュメントID}（ドキュメント：支出1件）
 ```
 
@@ -75,18 +87,18 @@ users（コレクション）
 
 ### コードでの使い方
 
-ログイン時に `user.uid` を `currentUid` に入れ、保存先の `{uid}` に使っている。
-登録・一覧・削除は、どれも同じ保存先 `collection(db, "users", currentUid, "transactions")` を使う。
+ログイン時に `loginUser.uid` を `loginUserId` に入れ、保存先の `{uid}` に使っている。
+登録・一覧・削除は、どれも同じ保存先 `collection(database, "members", loginUserId, "expenseRecords")` を使う。
 
 ```js
 // 登録：1件追加する（ドキュメントIDは自動で付く）
-addDoc(collection(db, "users", currentUid, "transactions"), { ... });
+addDoc(collection(database, "members", loginUserId, "expenseRecords"), { ... });
 
 // 一覧：取得して、データが変わるたびに画面を更新する
-onSnapshot(query(collection(db, "users", currentUid, "transactions"), orderBy("date", "desc")), ...);
+onSnapshot(query(collection(database, "members", loginUserId, "expenseRecords"), orderBy("date", "desc")), ...);
 
 // 削除：削除ボタンの data-id に入れたドキュメントIDで、その1件を消す
-deleteDoc(doc(db, "users", currentUid, "transactions", id));
+deleteDoc(doc(database, "members", loginUserId, "expenseRecords", id));
 ```
 
 ### セキュリティルールとの関係
@@ -95,9 +107,31 @@ deleteDoc(doc(db, "users", currentUid, "transactions", id));
 
 ### Firebase Console での確認場所
 
-- 支出データ：「Firestore Database」→「データ」→ `users` →（`uid`）→ `transactions`
+- 支出データ：「Firestore Database」→「データ」→ `members` →（`uid`）→ `expenseRecords`
 - `uid`：「Authentication」→「ユーザー」の「ユーザー UID」
-- コレクションは1件目を保存したときに自動で作られるため、未登録のときは `users` も表示されない
+- コレクションは1件目を保存したときに自動で作られるため、未登録のときは `members` も表示されない
+
+
+## 使っているFirebaseの関数
+
+Firebaseが決めた名前なので、変えられない。
+
+| 関数 | やること |
+|---|---|
+| `initializeApp` | Firebaseを使い始める準備 |
+| `getAuth` | ログイン機能の窓口を作る |
+| `getFirestore` | データベースの窓口を作る（これを `database` に入れている） |
+| `GoogleAuthProvider` | Googleでログインするための設定 |
+| `signInWithPopup` | ポップアップでGoogleログイン |
+| `signOut` | ログアウト |
+| `onAuthStateChanged` | ログイン・ログアウトしたら教えてくれる |
+| `collection` | 箱（コレクション）を指定する |
+| `doc` | 箱の中の1件を指定する |
+| `addDoc` | 1件追加する |
+| `deleteDoc` | 1件削除する |
+| `onSnapshot` | データが変わったら教えてくれる（一覧の自動更新） |
+| `query` / `orderBy` | 取り出し方を決める（例：日付の新しい順） |
+| `serverTimestamp` | サーバーの時刻を入れる |
 
 
 ## 参考にした資料
