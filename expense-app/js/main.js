@@ -113,3 +113,11 @@ loginBtn.addEventListener("click", () => {
     alert("ログインに失敗しました: " + err.message);
     });
 });
+
+
+// =============================================
+// ログアウトボタンの処理
+// =============================================
+logoutBtn.addEventListener("click", () => {
+    signOut(auth);
+});
