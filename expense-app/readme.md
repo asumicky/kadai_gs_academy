@@ -7,8 +7,16 @@
 あとでかくダミーダミーダミーダミーダミーダミーダミー
 
 ## 3. 工夫した点・こだわった点
-scriptの読み込みにtype="module"を使用
-- import を使わない → module なしでOK（今までの課題）
-- import を使う → module が必要（今回のFirebase）
 
+### JSを `type="module"` で読み込んでいる
+
+```html
 <script type="module" src="js/main.js"></script>
+```
+
+**理由**
+
+- Firebaseのログイン機能やデータベース機能は、`import` を使って読み込む必要がある
+- `import` は、`type="module"` を付けたJSの中でしか使えない
+- 付けないと `Cannot use import statement outside a module` というエラーになり、JSがまったく動かなくなる
+- `type="module"` のJSは、`index.html` をダブルクリックで開く（`file://`）と動かない。Live ServerやGitHub Pagesで開いて確認が必要。
