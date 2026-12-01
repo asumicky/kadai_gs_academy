@@ -73,6 +73,9 @@ const addBtn = document.getElementById("btn-add");
 const expenseList = document.getElementById("expense-list");           // 支出一覧
 const monthTotal = document.getElementById("month-total"); // 今月の合計表示
 const formError = document.getElementById("form-error"); // エラーメッセージ表示欄
+const dashboard = document.getElementById("thismonth-expense")
+
+
 
 
 // 端末の時刻（日本時間）で "YYYY-MM-DD" を作る
@@ -246,10 +249,28 @@ function startListening() {
         //date で並べる。desc は新しい順（大きい順）、asc だと古い順
     )
 
+    function renderDashboard(items) {
+        console.log(items);
+        const thisMonth = todayString ().slice (0, 7);
+
+        const sums = {};
+
+        items.forEach(item => { 
+           if (item.date && item.date.startsWith(thisMonth)) {
+                console.log(item);
+                sums[item.category] = (sums[item.category] || 0)
+                +Number(item.amount);
+            }
+        });
+        console.log(sums);
+    } 
+
     // onSnapshot に渡した関数は、データが変わるたびに呼ばれる
     // 戻り値は「リスナーを解除する関数」なので unsubscribe に保持する
     unsubscribe = onSnapshot(q, (latestRecords) => { //latestRecords：引数名
         expenseList.innerHTML = ""; // まず一覧を空にしてから再描画
+
+        const items = [];
 
         // 今月の "YYYY-MM" を取得（例："2026-11"）
         const thisMonth = todayString ().slice (0, 7);
@@ -257,6 +278,8 @@ function startListening() {
 
         latestRecords.forEach(record => { //record：支出1件分（引数名）
             const r = record.data(); // 支出1件分のデータを取得
+
+            items.push(r);
 
             // 今月分だけ合計に加算
             // r.date が "2026-11-29" なら先頭7文字 "2026-11" と比較
@@ -282,6 +305,8 @@ function startListening() {
             li.appendChild(deleteBtn);
             expenseList.appendChild(li);
         });
+
+        renderDashboard(items);
 
             // 今月の合計をカンマ区切りで表示
             monthTotal.textContent = "¥" + total.toLocaleString();
