@@ -73,7 +73,7 @@ const addBtn = document.getElementById("btn-add");
 const expenseList = document.getElementById("expense-list");           // 支出一覧
 const monthTotal = document.getElementById("month-total"); // 今月の合計表示
 const formError = document.getElementById("form-error"); // エラーメッセージ表示欄
-const dashboard = document.getElementById("thismonth-expense")
+const dashboard = document.getElementById("thismonth-expense")//当月のカテゴリ別集計
 
 
 
@@ -249,20 +249,50 @@ function startListening() {
         //date で並べる。desc は新しい順（大きい順）、asc だと古い順
     )
 
+    // ===== 今月のカテゴリ別集計（ダッシュボード） =====
+    // items：onSnapshot で受け取った支出の全件（record.data() の配列）
+    // onSnapshot の中から呼ぶので、登録・削除のたびに自動で表示し直される
     function renderDashboard(items) {
         console.log(items);
+        // 今月の "YYYY-MM" を取得（例："2026-12"）
         const thisMonth = todayString ().slice (0, 7);
 
+        // カテゴリごとの合計を入れる表（例：{ 推し活: 4980, 食費: 1200 }）
         const sums = {};
 
+        let monthSum = 0;
+
+        // 1件ずつ見て、今月分だけカテゴリ別に足していく
         items.forEach(item => { 
            if (item.date && item.date.startsWith(thisMonth)) {
+                // まだそのカテゴリがなければ 0 から始めて、金額を足す
+                // Number() で数値にしてから足す（文字列のままだと "1000" + "500" = "1000500" になる）
                 console.log(item);
                 sums[item.category] = (sums[item.category] || 0)
                 +Number(item.amount);
+                monthSum += Number(item.amount);
+                console.log(monthSum);
             }
         });
+        
         console.log(sums);
+
+
+        // 表示し直す前に中身を空にする（しないと更新のたびに行が増える）
+        dashboard.innerHTML = "";
+
+        // Object.entries で [["推し活", 4980], ...] の配列にする
+        // sort で金額の大きい順に並べる（b[1] - a[1]、[1] は金額）
+        // forEach で1カテゴリずつ行を作って表示する
+        Object.entries(sums).sort((a,b) => b[1] - a[1]).forEach(([category,amount]) => {
+            const row = document.createElement("div");
+            //amount / monthSum * 100：割合（%）
+            //Math.round(...)：小数を四捨五入して整数にする
+            //monthSum > 0 ? ... : 0：合計が0のときは割り算せずに0にする（0で割ると NaN になるため）
+            const percent = monthSum > 0 ? Math.round(amount / monthSum * 100) : 0 ;
+            row.textContent = `${category} ¥${Number(amount).toLocaleString()} ${percent}%`;
+            dashboard.appendChild(row);
+        });
     } 
 
     // onSnapshot に渡した関数は、データが変わるたびに呼ばれる
