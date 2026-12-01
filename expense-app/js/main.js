@@ -291,6 +291,14 @@ function startListening() {
             //monthSum > 0 ? ... : 0：合計が0のときは割り算せずに0にする（0で割ると NaN になるため）
             const percent = monthSum > 0 ? Math.round(amount / monthSum * 100) : 0 ;
             row.textContent = `${category} ¥${Number(amount).toLocaleString()} ${percent}%`;
+
+            const bar = document.createElement("div");
+            const fill = document.createElement("div");
+            bar.className = "bar";
+            fill.className = "bar-fill";
+            fill.style.width = percent + "%" ;
+            bar.appendChild(fill);
+            row.appendChild(bar);
             dashboard.appendChild(row);
         });
     } 
