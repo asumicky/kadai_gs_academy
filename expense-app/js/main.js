@@ -178,7 +178,7 @@ addBtn.addEventListener("click", async() => {
         //日付が空のまま保存されないように、エラーを表示したらここで止める
     }
     if (!priceValue || Number(priceValue) <= 0) {
-        formError.textContent = "金額を入れてください";
+        formError.textContent = "金額は半角数字で入れてください";
         return;
     }
     if (!storeName) {
