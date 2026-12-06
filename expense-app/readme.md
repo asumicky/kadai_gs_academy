@@ -21,11 +21,11 @@
 - Firebaseのログイン機能やデータベース機能は、`import` を使って読み込む必要がある
 - `import` は、`type="module"` を付けたJSの中でしか使えない
 - 付けないと `Cannot use import statement outside a module` というエラーになり、JSがまったく動かなくなる
-- `type="module"` のJSは `index.html` をダブルクリックで開くと動かないため、Live ServerやGitHub Pagesで開いて確認する必要がある
+- `type="module"` のJSは `index.html` をダブルクリックで開くと動かない。このアプリは Firebase Hosting で公開して確認している（理由は「apiKey をリポジトリに書かない」を参照）
 
 ### データを守るための設定
 
-`firebaseConfig` はコードに書いて公開しているため、Firebase側で次の設定をしてデータを守っている。
+Firebase側で次の設定をしてデータを守っている。
 
 - Firestoreはテストモードではなく、本番環境モードで作った
 - セキュリティルールで、ログインした本人だけが自分のデータを読み書きできるようにした
@@ -46,7 +46,30 @@ service cloud.firestore {
 - `request.auth.uid == userId`：ログインした人のIDと、保存場所のIDが同じ
 - 1行目の `{database}` はFirebaseの決まった書き方で、JSの変数 `database` とは関係ない
 
-- 承認済みドメインには、使う場所（`localhost` と `asumicky.github.io`）を登録した
+- 承認済みドメインで、ログインできる場所を Hosting のドメイン（`expense-app-56f7b.web.app`）などに限っている
+
+### apiKey をリポジトリに書かない
+
+最初は `main.js` に `firebaseConfig`（apiKey を含む）を直接書いて、GitHub Pages で公開していた。
+APIキーは表に出さないのが基本なので、Firebase Hosting に移して、リポジトリからキーを消した。
+
+```js
+// Hosting が自動で用意する設定ファイルを読み込む
+const configResponse = await fetch("/__/firebase/init.json");
+const firebaseConfig = await configResponse.json();
+```
+
+- `/__/firebase/init.json` は、Firebase Hosting がプロジェクトの設定を返す特別なファイル
+- 設定をコードに書かないので、GitHub に apiKey が載らない
+- このファイルは Hosting の上でしか読めないため、Live Server や GitHub Pages では動かない
+- 公開したページをブラウザで開くと apiKey は見える。これは Hosting でも変わらないので、データはセキュリティルールで守る
+
+過去のコミットにはキーが残っているため、Google Cloud Console でキーに次の制限をかけた。
+
+- アプリケーションの制限：`https://expense-app-56f7b.web.app/*` と `https://expense-app-56f7b.firebaseapp.com/*` からだけ使える
+- API の制限：Firebase が使う API だけ
+
+公開URL：<https://expense-app-56f7b.web.app>
 
 ### 入力欄に `box-sizing: border-box` を指定している
 
