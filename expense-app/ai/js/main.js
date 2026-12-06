@@ -47,12 +47,12 @@ import {
 // Firebase Console → プロジェクトの設定 → ウェブアプリ → SDKの設定と構成
 // =============================================
 const firebaseConfig = {
-    apiKey: "***REMOVED***",
+    apiKey: "（削除済み：Firebase Hosting の init.json から読み込む）",
     authDomain: "expense-app-56f7b.firebaseapp.com",
     projectId: "expense-app-56f7b",
     storageBucket: "expense-app-56f7b.firebasestorage.app",
-    messagingSenderId: "***REMOVED***",
-    appId: "***REMOVED***"
+    messagingSenderId: "（削除済み：Firebase Hosting の init.json から読み込む）",
+    appId: "（削除済み：Firebase Hosting の init.json から読み込む）"
 };
 
 // Firebase を初期化。これを最初に1回だけ呼ぶ

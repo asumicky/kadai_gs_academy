@@ -1,0 +1,13 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "ai/**",
+      "readme.md",
+      "用語メモ.md",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

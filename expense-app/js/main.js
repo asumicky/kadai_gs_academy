@@ -35,15 +35,11 @@ import {
 // Firebase プロジェクトの設定
 // =============================================
 
-// APIkeyを取得して記入
-const firebaseConfig = {
-    apiKey: "***REMOVED***",
-    authDomain: "expense-app-56f7b.firebaseapp.com",
-    projectId: "expense-app-56f7b",
-    storageBucket: "expense-app-56f7b.firebasestorage.app",
-    messagingSenderId: "***REMOVED***",
-    appId: "***REMOVED***"
-};
+// Firebase Hosting が自動で用意する設定ファイル（/__/firebase/init.json）を読み込む
+// 設定をコードに直接書かないので、GitHub のリポジトリに apiKey が載らない
+// このファイルは Hosting（または Firebase エミュレーター）の上でしか読めないため、Live Server では動かない
+const configResponse = await fetch("/__/firebase/init.json");
+const firebaseConfig = await configResponse.json();
 
 // Firebase を初期化。最初に1回だけ呼ぶ
 const app = initializeApp(firebaseConfig);
