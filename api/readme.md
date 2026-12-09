@@ -8,6 +8,8 @@
 
 アーティスト名で検索して隠れた名曲から順に試聴できる、推しの曲を掘るアプリ。
 
+動く画面：https://asumicky.github.io/kadai_gs_academy/api/
+
 | 初めて開いたとき | 検索後の曲一覧 | 見つからないときの候補 | 検索したあとのトップ |
 |---|---|---|---|
 | <img src="images/top.png" alt="初めて開いたときのトップ画面" width="200"> | <img src="images/result.png" alt="Snow Manで検索したあとの曲一覧" width="200"> | <img src="images/suggest.png" alt="椎名林檎で検索したときの「もしかして：」の候補" width="200"> | <img src="images/top-searched.png" alt="検索したあとトップに戻った画面" width="200"> |
