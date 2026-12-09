@@ -1,0 +1,322 @@
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: "Noto Sans JP", sans-serif;
+  font-weight: 300;
+}
+
+/* メイン画面：縦に中央寄せ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 0 40px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+/* ロゴ */
+.logo {
+  margin: 0;
+  font-family: "Bodoni Moda", serif;
+  font-weight: 400;
+  font-size: 88px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+/* 検索フォーム（すりガラス） */
+.search {
+  width: 100%;
+}
+
+.search-label {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.search-box {
+  position: relative;
+}
+
+.search-input {
+  width: 100%;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 0 60px 0 28px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 18px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #fff;
+}
+
+.search-button {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* キャッチコピー */
+.copy {
+  margin: 40px 0 0;
+  font-size: 15px;
+  line-height: 1.9;
+  letter-spacing: 0.1em;
+}
+
+/* 背景：画面全体に敷いて、はみ出しを隠す */
+.bg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+
+/* ジャケ写を格子状に並べて、全体を傾ける */
+.bg-grid {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 180%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  transform: translate(-50%, -50%) rotate(-15deg);
+}
+
+.bg-grid img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+/* 暗くするレイヤー（下にいくほど黒） */
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.6) 60%, #000);
+}
+
+/* ===== 検索後の画面 ===== */
+
+/* フォームを上部に固定 */
+.is-searched .hero {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: auto;
+  flex-direction: row;
+  gap: 16px;
+  padding: 16px 20px;
+  background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.6));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.is-searched .logo {
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.is-searched .logo br {
+  display: none;
+}
+
+.is-searched .search-label,
+.is-searched .copy {
+  display: none;
+}
+
+.is-searched .search-input {
+  height: 48px;
+  font-size: 16px;
+  padding-left: 20px;
+}
+
+/* 曲一覧 */
+.music-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.card-jacket {
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.card-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-album {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-audio {
+  width: 100%;
+  height: 32px;
+}
+
+.card-nopreview {
+  margin: 0;
+  padding: 6px 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.empty {
+  margin: 60px 0;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.card-youtube {
+  align-self: flex-end;
+  margin-top: 4px;
+  color: #fff;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+/* 検索後は背景を全面均一に暗くする */
+.is-searched .bg::after {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* 「もしかして：」の候補 */
+.suggest-label {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.suggest {
+  align-self: center;
+  min-width: 200px;
+  padding: 12px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.suggest:hover,
+.suggest:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* 並べ替えボタン：検索後だけ表示 */
+.sort {
+  display: none;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 12px;
+}
+
+.sort-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+
+.has-results .sort {
+  display: flex;
+}
+
+.sort-button {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.7);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+/* 選んでいる並び順 */
+.sort-button.is-active {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+/* 検索後はロゴを押すとトップに戻れる */
+.is-searched .logo {
+  cursor: pointer;
+}

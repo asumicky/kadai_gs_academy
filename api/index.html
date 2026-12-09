@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-Sides</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400&family=Noto+Sans+JP:wght@300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- 背景のジャケ写 -->
+    <div class="bg">
+        <div class="bg-grid" id="bg-grid"></div>
+    </div>
+
+    <main class="hero">
+        <h1 class="logo">B<br>Sides</h1>
+
+        <div class="search">
+            <label class="search-label" for="artist">アーティスト名を入力</label>
+            <div class="search-box">
+                <input type="text" id="artist" class="search-input" autocomplete="off">
+                <button id="search" class="search-button" aria-label="検索">&#x2192;</button>
+            </div>
+        </div>
+
+        <p class="copy">好きなアーティストの<br>まだ聞いたことのない曲に<br>出会おう</p>
+    </main>
+
+    <div class="sort">
+        <div class="sort-tabs">
+            <button class="sort-button is-active" data-sort="minor">隠れた名曲順</button>
+            <button class="sort-button" data-sort="old">リリース順</button>
+        </div>
+    </div>
+    <ul id="music-list" class="music-list"></ul>
+    
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <!-- 🔽 axios を読み込むコード -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
