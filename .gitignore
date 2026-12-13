@@ -1,3 +1,4 @@
 .env
 .DS_Store
 api/js/config.js
+*.code-workspace
