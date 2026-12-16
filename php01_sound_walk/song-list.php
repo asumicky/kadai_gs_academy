@@ -9,9 +9,24 @@ flock($file, LOCK_EX);
 
 // fgets で1行ずつ読む。読む行がなくなったらくり返しが終わる
 while ($line = fgets($file)) {
-  // htmlspecialchars で < や > などを文字に変えてから、<li> に入れて $str に足していく
+  // 1行を | のところで切り分けて、配列にする
+  // [0]日付 [1]場所 [2]曲名 [3]アーティスト [4]レア度 [5]コメント
+  $data = explode("|", $line);
+  // 【確認用】切り分けた中身を表示する。6つに分かれているのを確かめたら、行の先頭に // を付ける
+  //var_dump($data);
+
+  // 1件の記録を1枚のカード(<li>)にする。.= で上から順に $str に付け足していく
+  // 中身はそれぞれ htmlspecialchars で < や > などを文字に変えてから入れる
   // (入力された文字がHTMLとして動かないようにするため)
-  $str .= "<li>" . htmlspecialchars($line) . "</li>";
+  // class は、あとでCSSで見た目を整えるための名前
+  $str .= "<li>";                                                              // カードの始まり
+  $str .= "<p class=\"date\">" . htmlspecialchars($data[0]) . "</p>";          // 日付
+  $str .= "<p class=\"place\">" . htmlspecialchars($data[1]) . "</p>";         // 場所
+  $str .= "<p class=\"song\">" . htmlspecialchars($data[2]) . "</p>";          // 曲名
+  $str .= "<p class=\"artist\">" . htmlspecialchars($data[3]) . "</p>";        // アーティスト
+  $str .= "<p class=\"rate\">" . str_repeat("★", $data[4]) . "</p>";          // レア度(str_repeat で ★ をレア度の数だけくり返す。3 → ★★★)
+  $str .= "<p class=\"comment\">" . htmlspecialchars($data[5]) . "</p>";       // コメント
+  $str .= "</li>";                                                             // カードの終わり
 }
 
 // 鍵を外して、ファイルを閉じる
