@@ -1,5 +1,9 @@
 <?php
 
+// json_encode で小数を書くとき、35.658 が 35.6579999… のように長くならないようにする
+// (XAMPP の設定によっては長い桁で書かれ、保存するファイルが大きくなる)
+ini_set("serialize_precision", "-1");
+
 // 道を探すサービス(OpenRouteService)のキーを読み込む
 // キーは GitHub に上げない config.php に書いてある
 // config.php がないときはキーを空にする
@@ -321,16 +325,14 @@ if ($error == "") {
 <body>
     <main>
         <p class="app-name">Sound Walk</p>
-        <h1>今日の散歩プラン</h1>
+        <h1>コースを選ぶ</h1>
 
         <?php if ($error != "") { ?>
             <!-- うまくいかなかったときはメッセージと戻るボタンだけを出す -->
             <p class="error"><?php echo htmlspecialchars($error); ?></p>
         <?php } else { ?>
 
-            <!-- 道を選ぶ -->
-            <!-- 地図は下の JavaScript で描く -->
-            <h2>道を選ぶ</h2>
+            <!-- 道の地図(下の JavaScript で描く) -->
             <div id="map" class="map"></div>
 
             <!-- コースの切りかえタブ -->

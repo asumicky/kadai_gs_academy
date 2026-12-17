@@ -47,13 +47,28 @@ if (count($plan) == 0 || count($points) == 0) {
     <!-- 下のプレイヤーと重ならないように下の余白を広くとる(class="walking") -->
     <main class="walking">
         <p class="app-name">Sound Walk</p>
-        <h1>散歩中</h1>
+        <!-- 散歩中であることがひと目でわかるように、点滅する丸を付ける -->
+        <h1 class="live"><span class="dot"></span>散歩中</h1>
+
+        <!-- 経過時間と歩いた距離(下の JavaScript で数字を変える) -->
+        <div class="stats">
+            <div>
+                <p class="stat-num" id="elapsed">0:00</p>
+                <p class="stat-label">経過時間</p>
+            </div>
+            <div>
+                <p class="stat-num"><span id="walked">0.0</span><small> / <?php echo round($km, 1); ?>km</small></p>
+                <p class="stat-label">歩いた距離</p>
+            </div>
+        </div>
+        <!-- 歩いた距離の割合を横の棒で見せる -->
+        <div class="bar"><div class="bar-fill" id="bar"></div></div>
 
         <!-- 道案内の地図 -->
         <!-- 道全体はグレー、今流れている曲の区間は黒で描く(下の JavaScript) -->
         <div id="map" class="map map-tall"></div>
-        <!-- どこまで歩いたか -->
-        <p class="progress" id="progress">0.0 / <?php echo round($km, 1); ?>km</p>
+        <!-- 現在地がわからないときのお知らせ(ふだんは隠しておく) -->
+        <p class="progress" id="progress" hidden>現在地がわからないので、曲は自分で切りかえてください</p>
 
         <!-- 流れる曲の一覧 -->
         <!-- 押すとその曲から流す -->
@@ -252,6 +267,17 @@ if (count($plan) == 0 || count($points) == 0) {
         // スマホのブラウザは、押されていないのに音を流すことができないので、最初は ▶ を押してもらう
         setTrack(0, false);
 
+        // ===== 経過時間 =====
+        // 画面を開いた時刻から何分何秒たったかを1秒ごとに表示する
+        // setInterval(処理, 1000) は1000ミリ秒(1秒)ごとに処理をくり返す
+        const startTime = Date.now();
+        setInterval(() => {
+            const sec = Math.floor((Date.now() - startTime) / 1000);
+            const min = Math.floor(sec / 60);
+            // padStart(2, "0") は1けたのときに前に0を付ける(5 → 05)
+            document.querySelector("#elapsed").textContent = min + ":" + String(sec % 60).padStart(2, "0");
+        }, 1000);
+
         // ===== 今いる場所を追いかける =====
         // watchPosition は位置が変わるたびに中の処理を動かす
         // 道の上で今どこまで来たかを調べて、その区間の曲に切りかえる
@@ -278,7 +304,9 @@ if (count($plan) == 0 || count($points) == 0) {
                 }
 
                 walked = cum[progress];
-                document.querySelector("#progress").textContent = walked.toFixed(1) + " / " + totalKm.toFixed(1) + "km";
+                document.querySelector("#walked").textContent = walked.toFixed(1);
+                // 棒の長さ = 歩いた距離 ÷ 全体の距離(%)
+                document.querySelector("#bar").style.width = Math.min(100, walked / totalKm * 100) + "%";
 
                 // 今の場所の区間の曲を探す
                 // findIndex は条件に合う最初の番号を返す
@@ -290,7 +318,7 @@ if (count($plan) == 0 || count($points) == 0) {
                 checkGoal();
             }, () => {
                 // 位置がわからないときは、曲の操作だけで使ってもらう
-                document.querySelector("#progress").textContent = "現在地がわからないので、曲は自分で切りかえてください";
+                document.querySelector("#progress").hidden = false;
             }, { enableHighAccuracy: true });
         }
     </script>

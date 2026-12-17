@@ -15,19 +15,19 @@ if (file_exists("data/walk.txt")) {
   // 読む行がなくなったらくり返しが終わる
   while ($line = fgets($file)) {
     // 1行を | のところで切り分けて配列にする
-    // 3つ目の 8 は「8つまでに分ける」という意味で、最後の JSON の中に | があっても切られない
-    // [0]日付 [1]出発地点 [2]距離 [3]kcal [4]アーティスト [5]コメント [6]道(JSON) [7]曲のプラン(JSON)
-    $data = explode("|", trim($line), 8);
+    // 3つ目の 9 は「9つまでに分ける」という意味で、最後の JSON の中に | があっても切られない
+    // [0]日付 [1]出発地点 [2]距離 [3]kcal [4]アーティスト [5]コメント [6]道(JSON) [7]写真(JSON) [8]曲のプラン(JSON)
+    $data = explode("|", trim($line), 9);
     // 【確認用】切り分けた中身を表示する
     //var_dump($data);
 
-    // 8つに分かれなかった行(古い形や空の行)は飛ばす
-    if (count($data) < 8) {
+    // 9つに分かれなかった行(古い形や空の行)は飛ばす
+    if (count($data) < 9) {
       continue;
     }
 
     // 曲のプランの JSON を配列に戻す
-    $plan = json_decode($data[7], true);
+    $plan = json_decode($data[8], true);
     if (!is_array($plan)) {
       $plan = [];
     }
@@ -35,11 +35,10 @@ if (file_exists("data/walk.txt")) {
     // 1回の散歩を1つの <li> にする
     // 中身はそれぞれ htmlspecialchars で < や > などを文字に変えてから入れる
     $card = "<li class=\"walk\">";
-    // 上の段:日付と距離
+    // 上の段:左に日付・出発地点・アーティスト、右に距離
     $card .= "<div class=\"walk-head\">";
+    $card .= "<div>";
     $card .= "<p class=\"date\">" . htmlspecialchars($data[0]) . "</p>";
-    $card .= "<p class=\"km\">" . round((float)$data[2], 1) . "<small>km</small></p>";
-    $card .= "</div>";
     $card .= "<p class=\"place\">" . htmlspecialchars($data[1]) . " から</p>";
     // アーティストとカロリー(カロリーは計算できたときだけ)
     $info = htmlspecialchars($data[4]);
@@ -47,12 +46,56 @@ if (file_exists("data/walk.txt")) {
       $info .= " ・約" . (int)$data[3] . "kcal";
     }
     $card .= "<p class=\"info\">" . $info . "</p>";
+    $card .= "</div>";
+    $card .= "<p class=\"km\">" . round((float)$data[2], 1) . "<small>km</small></p>";
+    $card .= "</div>";
 
-    // 歩いた道の小さな地図
-    // 道の点の並びを data-route に入れておき、下の JavaScript で地図に描く
-    $card .= "<div class=\"map mini-map\" data-route=\"" . htmlspecialchars($data[6]) . "\"></div>";
+    // ===== 思い出の表示 =====
+    // 写真の上に半透明の黒を重ね、その上に歩いた道の形を白い線で描く
+    // ▶ を押すと、その日に流れた曲が順番に流れ、写真が切りかわり、道の今の区間が光る(下の JavaScript)
+    // 道・距離・曲を data-〇〇 に入れておき JavaScript で読む
+    $songs = [];
+    foreach ($plan as $item) {
+      $songs[] = [
+        "song" => $item["song"],
+        "preview" => $item["preview"],
+        "start_km" => $item["start_km"],
+        "end_km" => $item["end_km"],
+      ];
+    }
+    $card .= "<div class=\"memory\" data-route=\"" . htmlspecialchars($data[6]) . "\" data-km=\"" . (float)$data[2] . "\" data-songs=\"" . htmlspecialchars(json_encode($songs, JSON_UNESCAPED_UNICODE)) . "\">";
+
+    // 写真(重ねて置き、表示する1枚にだけ is-shown を付ける)
+    $photos = json_decode($data[7], true);
+    if (is_array($photos)) {
+      foreach ($photos as $n => $photo) {
+        // basename でファイル名だけにする(フォルダをさかのぼる ../ などを入れられても安全にする)
+        // loading="lazy" は画面に近づいてから写真を読み込む(ページを早く出すため)
+        $shown = "";
+        if ($n == 0) {
+          $shown = " is-shown";
+        }
+        $card .= "<img class=\"memory-photo" . $shown . "\" src=\"data/photos/" . htmlspecialchars(basename($photo)) . "\" alt=\"\" loading=\"lazy\">";
+      }
+    }
+    // 半透明の黒
+    $card .= "<div class=\"memory-shade\"></div>";
+    // 道の形を描く場所(svg は線や図形を描ける部品)
+    $card .= "<svg class=\"memory-route\" viewBox=\"0 0 300 200\"></svg>";
+    // 今流れている曲名と再生ボタン
+    $card .= "<p class=\"memory-now\"></p>";
+    $card .= "<button type=\"button\" class=\"memory-play\" aria-label=\"思い出を再生\">▶</button>";
+    $card .= "</div>";
+
+    // コメントは書いてあるときだけ出す
+    if ($data[5] != "") {
+      $card .= "<p class=\"comment\">" . htmlspecialchars($data[5]) . "</p>";
+    }
 
     // 区間ごとの曲の一覧
+    // 記録が増えると縦に長くなるので、details で最初はたたんでおく(押すと開く)
+    $card .= "<details>";
+    $card .= "<summary>流れた曲 " . count($plan) . "曲</summary>";
     $card .= "<ol class=\"list\">";
     foreach ($plan as $item) {
       $rarity = (int)$item["rarity"];
@@ -67,11 +110,8 @@ if (file_exists("data/walk.txt")) {
       $card .= "</li>";
     }
     $card .= "</ol>";
+    $card .= "</details>";
 
-    // コメントは書いてあるときだけ出す
-    if ($data[5] != "") {
-      $card .= "<p class=\"comment\">" . htmlspecialchars($data[5]) . "</p>";
-    }
     $card .= "</li>";
 
     $cards[] = $card;
@@ -101,8 +141,6 @@ if ($str == "") {
     <!-- スマホで見たときに画面の幅に合わせて表示する -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 見た目の設定(cssフォルダの style.css)を読み込む -->
-    <!-- 地図を表示する Leaflet の見た目 -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="css/style.css">
     <!-- ブラウザのタブに出る名前 -->
     <title>散歩の記録 | Sound Walk</title>
@@ -123,23 +161,146 @@ if ($str == "") {
         <a class="sub-link" href="index.php">使い方を見る</a>
     </main>
 
-    <!-- 地図を表示する Leaflet の本体 -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- 思い出の曲を鳴らす audio(画面には出さない / ページで1つだけ使う) -->
+    <audio id="audio"></audio>
+
     <script>
-        // 記録ごとの小さな地図に歩いた道を描く
-        document.querySelectorAll(".mini-map").forEach((box) => {
-            // data-route に入れた JSON の文字列を配列に戻す
+        const audio = document.querySelector("#audio");
+        let playing = null;   // 今再生している思い出(なければ null)
+
+        // 2つの地点の間の距離(km)を緯度と経度から計算する
+        function distance(a, b) {
+            const toRad = (d) => d * Math.PI / 180;
+            const dLat = toRad(b[0] - a[0]);
+            const dLng = toRad(b[1] - a[1]);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+            return 2 * 6371 * Math.asin(Math.sqrt(h));
+        }
+
+        // svg の中に線を1本作る
+        // createElementNS は svg 用の部品を作る書き方
+        function makeLine(svg, className) {
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            line.setAttribute("class", className);
+            svg.appendChild(line);
+            return line;
+        }
+
+        // ===== 思い出ごとの準備 =====
+        // memories に、思い出ごとの部品と情報をためておく
+        const memories = [];
+        document.querySelectorAll(".memory").forEach((box) => {
             const points = JSON.parse(box.dataset.route);
-            // 小さな地図なので動かしたり拡大したりできないようにする
-            const map = L.map(box, {
-                zoomControl: false, dragging: false, scrollWheelZoom: false,
-                doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false,
-                attributionControl: false,
+            const songs = JSON.parse(box.dataset.songs);
+            const totalKm = Number(box.dataset.km);
+            const svg = box.querySelector(".memory-route");
+
+            // 道の点を svg の中の位置(横300 × 縦200)に直す
+            // 一番北・南・東・西の点を探して、道全体が枠に収まるように拡大する
+            const lats = points.map((p) => p[0]);
+            const lngs = points.map((p) => p[1]);
+            const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+            const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+            // 経度1度の長さは緯度によって短くなるので、その分を縮める
+            const shrink = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
+            const w = (maxLng - minLng) * shrink || 0.0001;
+            const h = (maxLat - minLat) || 0.0001;
+            const scale = Math.min(260 / w, 160 / h);  // 上下左右に20pxずつ余白を残す
+            const xy = points.map((p) => {
+                const x = 150 + ((p[1] - minLng) * shrink - w / 2) * scale;
+                const y = 100 - ((p[0] - minLat) - h / 2) * scale;  // 北が上なので引く
+                return x.toFixed(1) + "," + y.toFixed(1);
             });
-            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
-            if (points.length > 0) {
-                const line = L.polyline(points, { color: "#121214", weight: 4 }).addTo(map);
-                map.fitBounds(line.getBounds(), { padding: [12, 12] });
+
+            // 道全体(薄い白)と今の曲の区間(白)の2本の線を描く
+            makeLine(svg, "route-all").setAttribute("points", xy.join(" "));
+            const part = makeLine(svg, "route-part");
+
+            // 出発地点から各点までの距離をためておく(曲の区間を線にするため)
+            const cum = [0];
+            for (let k = 1; k < points.length; k++) {
+                cum.push(cum[k - 1] + distance(points[k - 1], points[k]));
+            }
+            const ratio = totalKm / (cum[cum.length - 1] || 1);
+
+            memories.push({
+                box, songs, xy, part,
+                cum: cum.map((c) => c * ratio),
+                photos: box.querySelectorAll(".memory-photo"),
+                now: box.querySelector(".memory-now"),
+                button: box.querySelector(".memory-play"),
+                song: 0, photo: 0, timer: null,
+            });
+        });
+
+        // ===== 再生 =====
+        // 思い出 m の n 曲目を流す
+        function playSong(m, n) {
+            m.song = n;
+            const song = m.songs[n];
+            audio.src = song.preview;
+            audio.play();
+            m.now.textContent = "♪ " + song.song;
+            // その曲の区間だけを白い線にする
+            const xy = m.xy.filter((p, k) => m.cum[k] >= song.start_km && m.cum[k] <= song.end_km);
+            m.part.setAttribute("points", xy.join(" "));
+        }
+
+        // 思い出を止める
+        function stop(m) {
+            audio.pause();
+            clearInterval(m.timer);   // 写真の切りかえを止める
+            m.box.classList.remove("is-playing");
+            m.button.textContent = "▶";
+            m.button.setAttribute("aria-label", "思い出を再生");
+            playing = null;
+        }
+
+        // 思い出を流し始める
+        function start(m) {
+            // ほかの思い出が流れていたら止める
+            if (playing) {
+                stop(playing);
+            }
+            playing = m;
+            m.box.classList.add("is-playing");
+            m.button.textContent = "❚❚";
+            m.button.setAttribute("aria-label", "一時停止");
+            playSong(m, m.song);
+            // 写真が2枚以上あれば4秒ごとに次の写真にする
+            if (m.photos.length > 1) {
+                m.timer = setInterval(() => {
+                    m.photos[m.photo].classList.remove("is-shown");
+                    m.photo = (m.photo + 1) % m.photos.length;
+                    m.photos[m.photo].classList.add("is-shown");
+                }, 4000);
+            }
+        }
+
+        // ▶ を押したら流す / 流れているときに押したら止める
+        memories.forEach((m) => {
+            m.button.addEventListener("click", () => {
+                if (playing == m) {
+                    stop(m);
+                } else {
+                    start(m);
+                }
+            });
+        });
+
+        // 1曲終わったら次の曲へ / 最後の曲が終わったら最初に戻して止める
+        audio.addEventListener("ended", () => {
+            if (!playing) {
+                return;
+            }
+            const m = playing;
+            if (m.song < m.songs.length - 1) {
+                playSong(m, m.song + 1);
+            } else {
+                m.song = 0;
+                m.part.setAttribute("points", "");
+                m.now.textContent = "";
+                stop(m);
             }
         });
     </script>
