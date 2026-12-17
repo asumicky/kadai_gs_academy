@@ -8,7 +8,7 @@
 
 好きなアーティストの曲を区間ごとに流しながら、今いる場所から一周する散歩アプリ。
 
-- 公開URL:さくらサーバーに上げたあとに追記
+- 公開URL:https://gs-deploy-imo.sakura.ne.jp/php01_sound_walk/
 
 ## 3. 画面の流れ
 
