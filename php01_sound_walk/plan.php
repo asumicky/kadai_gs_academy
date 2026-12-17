@@ -334,10 +334,10 @@ if ($error == "") {
             <div id="map" class="map"></div>
 
             <!-- コースの切りかえタブ -->
-            <!-- form="to-summary" を付けると、離れた場所にあるフォーム(下の「歩き終わった」)の入力欄として送られる -->
+            <!-- form="to-walk" を付けると、離れた場所にあるフォーム(下の「散歩をはじめる」)の入力欄として送られる -->
             <div class="tabs">
                 <?php foreach ($routes as $i => $route) { ?>
-                    <input type="radio" name="route" id="route-<?php echo $i; ?>" value="<?php echo $i; ?>" form="to-summary" <?php if ($i == 0) { echo "checked"; } ?>>
+                    <input type="radio" name="route" id="route-<?php echo $i; ?>" value="<?php echo $i; ?>" form="to-walk" <?php if ($i == 0) { echo "checked"; } ?>>
                     <label for="route-<?php echo $i; ?>">コース<?php echo $i + 1; ?></label>
                 <?php } ?>
             </div>
@@ -360,75 +360,69 @@ if ($error == "") {
                             </p>
                         </div>
                     </div>
-
-                    <!-- 区間ごとの曲 -->
-                    <!-- iTunes から来た文字も外から来た文字なので htmlspecialchars を通す -->
-                    <h2><?php echo htmlspecialchars($artist); ?> の曲が流れます</h2>
-                    <ol class="list">
-                        <?php foreach ($route["plan"] as $item) { ?>
-                            <li>
-                                <img src="<?php echo htmlspecialchars($item["artwork"]); ?>" alt="">
-                                <div class="body">
-                                    <p class="title"><?php echo htmlspecialchars($item["song"]); ?></p>
-                                    <p class="meta">
-                                        <?php echo $item["start_km"]; ?>〜<?php echo $item["end_km"]; ?>km
-                                        <!-- レア度:★の数 + 残りを薄い★で出す(★★☆☆☆ のような見た目) -->
-                                        <span class="rate"><?php echo str_repeat("★", $item["rarity"]); ?><span class="off"><?php echo str_repeat("★", 5 - $item["rarity"]); ?></span></span>
-                                    </p>
-                                </div>
-                                <!-- 30秒の試聴 -->
-                                <!-- audio は画面に出さずに丸いボタンで再生と停止をする(下の JavaScript) -->
-                                <!-- preload="none" は再生ボタンを押すまで音を読み込まない -->
-                                <!-- type="button" はフォームを送信しない普通のボタン -->
-                                <!-- aria-label は読み上げソフトに伝えるボタンの名前 -->
-                                <button type="button" class="play" aria-label="試聴">▶</button>
-                                <audio preload="none" src="<?php echo htmlspecialchars($item["preview"]); ?>"></audio>
-                            </li>
-                        <?php } ?>
-                    </ol>
                 </section>
             <?php } ?>
+
+            <!-- どんな曲が流れるかをジャケット写真で見せる -->
+            <!-- 全部は見せずに8枚まで / 同じアルバムのジャケットは1枚にする -->
+            <!-- 曲の並びはどのコースでも同じなので、コース1のプランから作る -->
+            <?php
+            $covers = [];
+            $names = [];
+            foreach ($routes[0]["plan"] as $item) {
+                // in_array は配列の中にその値がもうあるかを調べる
+                if (count($covers) < 8 && !in_array($item["artwork"], $covers)) {
+                    $covers[] = $item["artwork"];
+                }
+                if (count($names) < 3 && !in_array($item["song"], $names)) {
+                    $names[] = $item["song"];
+                }
+            }
+            ?>
+            <h2><?php echo htmlspecialchars($artist); ?> の曲が流れます</h2>
+            <div class="covers">
+                <?php foreach ($covers as $cover) { ?>
+                    <img src="<?php echo htmlspecialchars($cover); ?>" alt="">
+                <?php } ?>
+            </div>
+            <!-- implode で曲名を「、」でつなぐ -->
+            <p class="cover-note">「<?php echo htmlspecialchars(implode("」「", $names)); ?>」など</p>
+
+            <!-- 散歩をはじめる -->
+            <!-- 3本分のデータを全部送り、散歩中の画面で選んだコース(route)の分だけを使う -->
+            <!-- name="kms[0]" のように書くと PHP では $_POST["kms"][0] で受け取れる -->
+            <form action="walk.php" method="post" id="to-walk">
+                <input type="hidden" name="place" value="<?php echo htmlspecialchars($place); ?>">
+                <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist); ?>">
+                <?php foreach ($routes as $i => $route) { ?>
+                    <input type="hidden" name="kms[<?php echo $i; ?>]" value="<?php echo round($route["km"], 2); ?>">
+                    <input type="hidden" name="kcals[<?php echo $i; ?>]" value="<?php echo round($route["kcal"]); ?>">
+                    <input type="hidden" name="plans[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["plan"], JSON_UNESCAPED_UNICODE)); ?>">
+                    <input type="hidden" name="routes[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["points"])); ?>">
+                <?php } ?>
+                <button type="submit">散歩をはじめる</button>
+            </form>
         <?php } ?>
 
-        <div class="button-row">
-            <!-- 「条件を変える」:入力した値を hidden で start.php に送り返す -->
-            <!-- start.php はその値を入力欄に入れておくので入力が残ったまま戻れる -->
-            <form action="start.php" method="post">
-                <input type="hidden" name="place" value="<?php echo htmlspecialchars($place); ?>">
-                <input type="hidden" name="lat" value="<?php echo htmlspecialchars($lat); ?>">
-                <input type="hidden" name="lng" value="<?php echo htmlspecialchars($lng); ?>">
-                <input type="hidden" name="mode" value="<?php echo htmlspecialchars($mode); ?>">
-                <input type="hidden" name="km" value="<?php echo htmlspecialchars($km_input); ?>">
-                <input type="hidden" name="kcal" value="<?php echo htmlspecialchars($kcal_input); ?>">
-                <input type="hidden" name="weight" value="<?php echo htmlspecialchars($weight); ?>">
-                <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist_input); ?>">
-                <button type="submit" class="button-sub">条件を変える</button>
-            </form>
-
-            <?php if ($error == "") { ?>
-                <!-- 歩き終わったらまとめ画面へ -->
-                <!-- 3本分のデータを全部送り、まとめ画面で選んだコース(route)の分だけを使う -->
-                <!-- name="kms[0]" のように書くと PHP では $_POST["kms"][0] で受け取れる -->
-                <form action="summary.php" method="post" id="to-summary">
-                    <input type="hidden" name="place" value="<?php echo htmlspecialchars($place); ?>">
-                    <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist); ?>">
-                    <?php foreach ($routes as $i => $route) { ?>
-                        <input type="hidden" name="kms[<?php echo $i; ?>]" value="<?php echo round($route["km"], 2); ?>">
-                        <input type="hidden" name="kcals[<?php echo $i; ?>]" value="<?php echo round($route["kcal"]); ?>">
-                        <input type="hidden" name="plans[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["plan"], JSON_UNESCAPED_UNICODE)); ?>">
-                        <input type="hidden" name="routes[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["points"])); ?>">
-                    <?php } ?>
-                    <button type="submit">歩き終わった</button>
-                </form>
-            <?php } ?>
-        </div>
+        <!-- 「条件を変える」:入力した値を hidden で start.php に送り返す -->
+        <!-- start.php はその値を入力欄に入れておくので入力が残ったまま戻れる -->
+        <form action="start.php" method="post">
+            <input type="hidden" name="place" value="<?php echo htmlspecialchars($place); ?>">
+            <input type="hidden" name="lat" value="<?php echo htmlspecialchars($lat); ?>">
+            <input type="hidden" name="lng" value="<?php echo htmlspecialchars($lng); ?>">
+            <input type="hidden" name="mode" value="<?php echo htmlspecialchars($mode); ?>">
+            <input type="hidden" name="km" value="<?php echo htmlspecialchars($km_input); ?>">
+            <input type="hidden" name="kcal" value="<?php echo htmlspecialchars($kcal_input); ?>">
+            <input type="hidden" name="weight" value="<?php echo htmlspecialchars($weight); ?>">
+            <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist_input); ?>">
+            <button type="submit" class="button-sub">条件を変える</button>
+        </form>
     </main>
 
     <?php if ($error == "") { ?>
         <!-- 地図を表示する Leaflet の本体 -->
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <script>
-            // ===== 地図 =====
             // PHP で作った道の点の並びを JavaScript に渡す
             // json_encode で PHP の配列を JavaScript で読める形にする
             const routes = <?php echo json_encode(array_column($routes, "points")); ?>;
@@ -465,12 +459,10 @@ if ($error == "") {
                         line.setStyle({ color: "#c7c7cc", weight: 4 });
                     }
                 });
-                // 選んだコースの内容だけを見せる
+                // 選んだコースの距離などだけを見せる
                 document.querySelectorAll(".route").forEach((section) => {
                     section.hidden = section.dataset.route != n;
                 });
-                // コースを変えたら鳴っている曲を止める
-                document.querySelectorAll("audio").forEach((audio) => audio.pause());
             }
 
             // タブを押したらそのコースを表示する
@@ -478,37 +470,6 @@ if ($error == "") {
                 radio.addEventListener("change", () => showRoute(Number(radio.value)));
             });
             showRoute(0);
-
-            // ===== 試聴ボタン =====
-            // 押すとその曲を再生し、ほかの曲は止める
-            // もう一度押すと止める
-            document.querySelectorAll(".play").forEach((button) => {
-                // ボタンのすぐ後ろにある audio がその曲の音
-                const audio = button.nextElementSibling;
-
-                button.addEventListener("click", () => {
-                    if (audio.paused) {
-                        // ほかに鳴っている曲を止める
-                        document.querySelectorAll("audio").forEach((other) => other.pause());
-                        audio.play();
-                    } else {
-                        audio.pause();
-                    }
-                });
-
-                // 再生中は ❚❚ で黒いボタン、止まったら ▶ で薄いグレーのボタンにする
-                // classList.add / remove はクラスを付けたり外したりする
-                audio.addEventListener("play", () => {
-                    button.textContent = "❚❚";
-                    button.classList.add("is-playing");
-                });
-                const stop = () => {
-                    button.textContent = "▶";
-                    button.classList.remove("is-playing");
-                };
-                audio.addEventListener("pause", stop);
-                audio.addEventListener("ended", stop);
-            });
         </script>
     <?php } ?>
 </body>

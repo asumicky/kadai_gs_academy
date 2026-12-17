@@ -501,3 +501,173 @@ form:has(#mode-kcal:checked) .panel-km {
   margin-top: 12px;
   box-shadow: none;
 }
+
+/* ===== 散歩プラン:流れる曲のジャケット ===== */
+/* 4列に並べる(grid は縦横のマス目に並べる書き方) */
+.covers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);  /* 同じ幅の列を4つ */
+  gap: 10px;
+}
+
+.covers img {
+  width: 100%;
+  aspect-ratio: 1;               /* 正方形にする */
+  border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(18, 18, 20, 0.16);
+}
+
+/* ジャケットの下の曲名 */
+.cover-note {
+  font-size: 12px;
+  color: var(--gray);
+  margin-top: 12px;
+}
+
+/* ===== 散歩中の画面 ===== */
+
+/* 下に固定したプレイヤーと重ならないように下の余白を広くとる */
+.walking {
+  padding-bottom: 220px;         /* 「歩き終わった」が出たときも重ならないように */
+}
+
+/* 散歩中の地図は大きめ */
+.map-tall {
+  height: 340px;
+}
+
+/* どこまで歩いたか */
+.progress {
+  font-size: 13px;
+  color: var(--gray);
+  margin-top: 10px;
+}
+
+/* 流れる曲の一覧(押せるので指の形にする) */
+.queue li {
+  cursor: pointer;
+}
+
+/* 今の曲以外は少し薄くする */
+.queue li:not(.is-current) {
+  opacity: 0.45;
+}
+
+/* 画面の下に固定するプレイヤー(参考デザインのミニプレイヤー) */
+.player {
+  position: fixed;               /* スクロールしても画面の同じ場所に置く */
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);   /* 自分の幅の半分だけ左にずらして真ん中に置く */
+  width: calc(100% - 32px);      /* 画面の幅から左右16pxずつ引く */
+  max-width: 388px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--black);
+  color: var(--white);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  z-index: 1000;                 /* 地図より前に出す */
+}
+
+.player img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+/* 曲名と区間(残りの幅を全部使う) */
+.player-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-title {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* 前の曲・次の曲のボタン(背景なしの白い記号) */
+.ctrl {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 再生ボタンだけ白いまん丸 */
+.ctrl-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--black);
+}
+
+/* is-hidden を付けた svg(再生と一時停止の絵の、使わない方)は表示しない */
+.ctrl .is-hidden {
+  display: none;
+}
+
+/* ゴールが近づいたらプレイヤーの上に出てくる「歩き終わった」 */
+.finish-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;                  /* プレイヤー(下から16px + 高さ約64px)のすぐ上 */
+  width: calc(100% - 32px);
+  max-width: 388px;
+  padding: 14px;
+  background: var(--white);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  z-index: 1000;
+  /* 最初は少し下にずらして透明にしておく */
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  pointer-events: none;          /* 隠れている間は押せないようにする */
+  transition: transform 0.4s, opacity 0.4s;  /* 0.4秒かけて動かす */
+}
+
+/* is-shown が付いたら下からふわっと出てくる */
+.finish-bar.is-shown {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.finish-bar p {
+  font-size: 12px;
+  color: var(--gray);
+  text-align: center;
+}
+
+.finish-bar button {
+  margin-top: 8px;
+}
+
+/* 「途中で終える」(ボタンだけど小さなグレーの文字に見せる) */
+.quit {
+  background: none;
+  color: var(--gray);
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 32px;
+  padding: 8px;
+}

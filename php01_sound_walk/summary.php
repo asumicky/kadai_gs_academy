@@ -1,15 +1,13 @@
 <?php
 
-// ① plan.php から届いた値を受け取る
-// plan.php からは道3本分のデータが届くので、選んだコースの番号(route)の分だけを使う
-// (int) は数字にする書き方 / ?? は「届いていなければ右を使う」という意味
-$i = (int)($_POST["route"] ?? 0);
+// ① walk.php(散歩中の画面)から届いた値を受け取る
+// (float) (int) は数字にする書き方 / ?? は「届いていなければ右を使う」という意味
 $place = $_POST["place"] ?? "";
 $artist = $_POST["artist"] ?? "";
-$km = (float)($_POST["kms"][$i] ?? 0);
-$kcal = (int)($_POST["kcals"][$i] ?? 0);
-$plan_json = $_POST["plans"][$i] ?? "[]";
-$route_json = $_POST["routes"][$i] ?? "[]";  // 道の形(地図に描く点の並び)
+$km = (float)($_POST["km"] ?? 0);
+$kcal = (int)($_POST["kcal"] ?? 0);
+$plan_json = $_POST["plan"] ?? "[]";
+$route_json = $_POST["route"] ?? "[]";  // 道の形(地図に描く点の並び)
 
 // ② JSON の文字列を配列に戻す(plan.php の json_encode の反対)
 $plan = json_decode($plan_json, true);
