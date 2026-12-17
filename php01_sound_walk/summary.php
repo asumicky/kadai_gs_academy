@@ -89,7 +89,9 @@ $minutes = $km / 4 * 60;
             <textarea name="comment" id="comment" placeholder="例:夕焼けと夜に駆けるがぴったりだった"></textarea>
 
             <!-- どこでどの曲が流れたか -->
-            <h2>流れた曲</h2>
+            <!-- 曲が多いと長くなるので、details で最初はたたんでおく(押すと開く) -->
+            <details class="fold">
+            <summary>流れた曲 <?php echo count($plan); ?>曲</summary>
             <ol class="list">
                 <?php foreach ($plan as $item) { ?>
                     <?php $rarity = (int)$item["rarity"]; ?>
@@ -108,6 +110,7 @@ $minutes = $km / 4 * 60;
                     </li>
                 <?php } ?>
             </ol>
+            </details>
 
             <input type="hidden" name="place" value="<?php echo htmlspecialchars($place); ?>">
             <input type="hidden" name="km" value="<?php echo $km; ?>">

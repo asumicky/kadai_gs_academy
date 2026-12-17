@@ -748,14 +748,20 @@ form:has(#mode-kcal:checked) .panel-km {
   transition: width 0.6s;        /* 広がるときに少しずつ動かす */
 }
 
-/* ===== 散歩の記録:曲の一覧をたたむ ===== */
+/* ===== 曲の一覧をたたむ(散歩の記録とまとめの画面) ===== */
 /* details は押すと中身が開いたり閉じたりする HTML の部品 */
 .walk details {
   margin-top: 10px;
 }
 
+/* まとめの画面では上の部品との間を広くあける */
+.fold {
+  margin-top: 36px;
+}
+
 /* 開閉するための見出し(「流れた曲 10曲」) */
-.walk summary {
+.walk summary,
+.fold summary {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -763,18 +769,21 @@ form:has(#mode-kcal:checked) .panel-km {
 }
 
 /* Safari が付ける印も消す */
-.walk summary::-webkit-details-marker {
+.walk summary::-webkit-details-marker,
+.fold summary::-webkit-details-marker {
   display: none;
 }
 
 /* 開いているかどうかを右の + と − で見せる */
-.walk summary::after {
+.walk summary::after,
+.fold summary::after {
   content: "+";
   float: right;
   color: var(--gray);
 }
 
-.walk details[open] summary::after {
+.walk details[open] summary::after,
+.fold[open] summary::after {
   content: "−";
 }
 
