@@ -10,6 +10,16 @@
 
 - 公開URL:https://gs-deploy-imo.sakura.ne.jp/php01_sound_walk/
 
+| 使い方 | 散歩の準備 | コースを選ぶ |
+|---|---|---|
+| <img src="images/index.jpg" alt="使い方の画面" width="200"> | <img src="images/start.jpg" alt="出発地点・距離・アーティストを入力する画面" width="200"> | <img src="images/plan.jpg" alt="地図に道を描いたコースを選ぶ画面" width="200"> |
+
+| 散歩中 | おつかれさまでした | 散歩の記録 |
+|---|---|---|
+| <img src="images/walk.jpg" alt="経過時間と流れる曲が出る散歩中の画面" width="200"> | <img src="images/summary.jpg" alt="歩いた距離と道を出す散歩のあとの画面" width="200"> | <img src="images/song-list.jpg" alt="写真の上に歩いた道の形を重ねた記録の画面" width="200"> |
+
+- 記録の画面の写真は、スクリーンショット用に作った画像
+
 ## 3. 画面の流れ
 
 1. 使い方(index.php):アプリの説明と使い方4ステップ
