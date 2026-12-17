@@ -3,9 +3,10 @@
 api/js/config.js
 *.code-workspace
 
-# PHP課題の保存データ(入力内容)は上げない。フォルダを残す .gitkeep だけ記録する
+# PHP課題の保存データ(入力内容)は上げない。フォルダを残す .gitkeep と、データを守る設定の .htaccess だけ記録する
 */data/*
 !*/data/.gitkeep
+!*/data/.htaccess
 
 # APIキーを書いたファイルは上げない
 */config.php
