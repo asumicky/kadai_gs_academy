@@ -46,6 +46,8 @@ $artist = $_POST["artist"] ?? "";
             <!-- 段階2で道の候補を作るときに使う -->
             <input type="hidden" name="lat" id="lat" value="<?php echo htmlspecialchars($lat); ?>">
             <input type="hidden" name="lng" id="lng" value="<?php echo htmlspecialchars($lng); ?>">
+            <!-- ブラウザで探した道(下の JavaScript で入れる / 画面には出さない) -->
+            <input type="hidden" name="routes" id="routes" value="">
 
             <!-- 距離で決めるかカロリーで決めるかを選ぶタブ -->
             <!-- 中身は radio ボタンで name="mode" の値(km か kcal)が plan.php に届く -->
@@ -90,7 +92,7 @@ $artist = $_POST["artist"] ?? "";
             <label for="artist">聴きたいアーティスト</label>
             <input type="text" name="artist" id="artist" placeholder="例:YOASOBI" value="<?php echo htmlspecialchars($artist); ?>" required>
 
-            <button type="submit">散歩プランを作る</button>
+            <button type="submit" id="make-plan">散歩プランを作る</button>
         </form>
 
         <a class="sub-link" href="index.php">使い方に戻る</a>
@@ -131,6 +133,110 @@ $artist = $_POST["artist"] ?? "";
                     help.textContent = "現在地を取得できませんでした。地名を入力してください";
                 }
             );
+        });
+
+        // ===== 「散歩プランを作る」を押したとき:歩ける道を3本探す =====
+        // 道は FOSSGIS の OSRM(キー不要の道案内サービス)に頼む
+        // さくらのサーバーからは OSRM につながらない(暗号化の方式が古いため)ので、ブラウザから直接頼む
+        // 見つかった道を hidden の欄に入れてから plan.php に送る
+        const form = document.querySelector("form");
+        const makeButton = document.querySelector("#make-plan");
+        let routesReady = false;   // 道を探し終わったら true
+
+        // 入力から歩きたい距離(km)を出す(plan.php と同じ計算)
+        // 消費kcal = 1.05 × 3.5METs × 時間 × 体重 / 時速4km
+        function wantedKm() {
+            if (document.querySelector("#mode-kcal").checked) {
+                const kcal = Number(document.querySelector("#kcal").value);
+                const weight = Number(document.querySelector("#weight").value);
+                return kcal / (1.05 * 3.5 * weight) * 4;
+            }
+            return Number(document.querySelector("#km").value);
+        }
+
+        // 現在地を通る円の上に中継地点を2つ置き「現在地 → A → B → 現在地」の道を1本頼む
+        // seed で円の向きを 0度・120度・240度 にずらして、ちがう道にする
+        async function loopRoute(lat, lng, km, seed) {
+            // 道は曲がるので、円の長さは歩きたい距離より少し短くしておく(1.3 で割る)
+            const radius = km / 1.3 / (2 * Math.PI);   // 円の半径(km)
+            const angle = 120 * seed * Math.PI / 180;
+            // km を緯度・経度の差に直す(緯度1度は約111km / 経度1度は緯度によって短くなる)
+            const latKm = 111;
+            const lngKm = 111 * Math.cos(lat * Math.PI / 180);
+            // 円の中心
+            const centerLat = lat + radius * Math.sin(angle) / latKm;
+            const centerLng = lng + radius * Math.cos(angle) / lngKm;
+
+            // 「経度,緯度」の並び(OSRM は経度が先)
+            const list = [lng.toFixed(6) + "," + lat.toFixed(6)];
+            for (const step of [120, 240]) {
+                const a = angle + Math.PI + step * Math.PI / 180;
+                list.push((centerLng + radius * Math.cos(a) / lngKm).toFixed(6) + "," + (centerLat + radius * Math.sin(a) / latKm).toFixed(6));
+            }
+            list.push(list[0]);
+
+            const url = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/" + list.join(";") + "?overview=full&geometries=geojson";
+            try {
+                // 15秒待っても返事がなければあきらめる
+                const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                const result = await response.json();
+                if (!result.routes || !result.routes[0]) {
+                    return null;
+                }
+                // 道の形を地図用の [緯度, 経度] に並べかえ、小数5けた(約1m)にする
+                const points = result.routes[0].geometry.coordinates.map((c) => [Number(c[1].toFixed(5)), Number(c[0].toFixed(5))]);
+                return { km: result.routes[0].distance / 1000, points: points };
+            } catch (e) {
+                // つながらなかったときなど
+                return null;
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            // 道を探し終わったあとは、そのまま送る
+            if (routesReady) {
+                return;
+            }
+            const lat = Number(document.querySelector("#lat").value);
+            const lng = Number(document.querySelector("#lng").value);
+            const km = wantedKm();
+            // 現在地がない・距離がおかしいときは探さずに送る(plan.php がメッセージを出す)
+            if (document.querySelector("#lat").value == "" || !(km > 0 && km <= 20)) {
+                return;
+            }
+
+            // いったん送るのを止めて、道を探す
+            event.preventDefault();
+            makeButton.disabled = true;
+            makeButton.textContent = "道を探しています…";
+
+            const routes = [];
+            for (let seed = 0; seed < 3; seed++) {
+                let route = await loopRoute(lat, lng, km, seed);
+                // 歩きたい距離と15%以上ずれたら、円の大きさを直してもう1回だけ頼む
+                if (route && Math.abs(route.km - km) > km * 0.15) {
+                    const retry = await loopRoute(lat, lng, km * km / route.km, seed);
+                    if (retry) {
+                        route = retry;
+                    }
+                }
+                if (route) {
+                    routes.push(route);
+                }
+            }
+
+            // 見つかった道を hidden の欄に入れて送る
+            // JSON.stringify は配列を文字列(JSON)にする
+            document.querySelector("#routes").value = JSON.stringify(routes);
+            routesReady = true;
+            form.submit();
+        });
+
+        // ブラウザの「戻る」でこの画面に戻ったとき、ボタンを元に戻す
+        window.addEventListener("pageshow", () => {
+            routesReady = false;
+            makeButton.disabled = false;
+            makeButton.textContent = "散歩プランを作る";
         });
     </script>
 </body>

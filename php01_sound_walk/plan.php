@@ -183,74 +183,35 @@ if ($error == "" && $ors_key != "") {
 
 }
 
-// ⑦ 予備の道案内(FOSSGIS の OSRM)
-// ORS のキーがないときや ORS から道が返ってこなかったときに使う
-// キーなしで使えるが「一周する道」を自動で作る機能はないので
-// 現在地を通る円の上に中継地点を2つ置き「現在地 → A → B → 現在地」の道を頼む
-function loop_route($lat, $lng, $km, $seed) {
-  // 道は曲がるので、円の長さは歩きたい距離より少し短くしておく(1.3 で割る)
-  $radius = $km / 1.3 / (2 * M_PI);   // 円の半径(km)
-  // seed ごとに円の中心の向きを 0度・120度・240度 にずらして違う道にする
-  $angle = deg2rad(120 * $seed);
-
-  // km を緯度・経度の差に直す(緯度1度は約111km / 経度1度は緯度によって短くなる)
-  $lat_km = 111;
-  $lng_km = 111 * cos(deg2rad($lat));
-
-  // 円の中心
-  $center_lat = $lat + $radius * sin($angle) / $lat_km;
-  $center_lng = $lng + $radius * cos($angle) / $lng_km;
-
-  // 円の上の中継地点 A と B(現在地から見て円を3等分する位置)
-  $points = [[$lng, $lat]];
-  foreach ([120, 240] as $step) {
-    $a = $angle + M_PI + deg2rad($step);
-    $points[] = [$center_lng + $radius * cos($a) / $lng_km, $center_lat + $radius * sin($a) / $lat_km];
-  }
-  $points[] = [$lng, $lat];
-
-  // URL に「経度,緯度;経度,緯度;…」の形で地点を並べる
-  $list = [];
-  foreach ($points as $p) {
-    $list[] = round($p[0], 6) . "," . round($p[1], 6);
-  }
-  // overview=full:道の形を細かく / geometries=geojson:点の並びで返してもらう
-  $url = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/" . implode(";", $list) . "?overview=full&geometries=geojson";
-
-  // user_agent はどのアプリからの問い合わせかを伝える名前(この道案内の使い方の決まり)
-  $context = stream_context_create(["http" => ["user_agent" => "SoundWalk (G's Academy assignment)", "timeout" => 15]]);
-  $response = @file_get_contents($url, false, $context);
-  if ($response === false) {
-    return null;
-  }
-  $result = json_decode($response, true);
-  if (!isset($result["routes"][0])) {
-    return null;
-  }
-
-  // 道の形を地図用の [緯度, 経度] の順に並べかえる
-  $line = [];
-  foreach ($result["routes"][0]["geometry"]["coordinates"] as $c) {
-    $line[] = [round($c[1], 5), round($c[0], 5)];
-  }
-  return [
-    "km" => $result["routes"][0]["distance"] / 1000,
-    "points" => $line,
-  ];
-}
-
+// ⑦ ブラウザが探した道を使う(ORS のキーがないときや ORS から道が返ってこなかったとき)
+// 道は start.php の JavaScript が FOSSGIS の OSRM に頼んで、routes という hidden の欄で送ってくる
+// (さくらのサーバーからは OSRM につながらないため、ブラウザで探している)
+// 届いたデータは書きかえられている可能性もあるので、数字の形になっているものだけを使う
 if ($error == "" && count($routes) == 0) {
-  for ($seed = 0; $seed < 3; $seed++) {
-    $route = loop_route((float)$lat, (float)$lng, $km, $seed);
-    // 歩きたい距離と15%以上ずれたら、円の大きさを直してもう1回だけ頼む
-    if ($route != null && abs($route["km"] - $km) > $km * 0.15) {
-      $retry = loop_route((float)$lat, (float)$lng, $km * $km / $route["km"], $seed);
-      if ($retry != null) {
-        $route = $retry;
+  $sent = json_decode($_POST["routes"] ?? "[]", true);
+  if (is_array($sent)) {
+    foreach ($sent as $route) {
+      // 3本まで
+      if (count($routes) >= 3) {
+        break;
       }
-    }
-    if ($route != null) {
-      $routes[] = $route;
+      if (!is_array($route) || !isset($route["km"], $route["points"]) || !is_numeric($route["km"]) || !is_array($route["points"])) {
+        continue;
+      }
+      // 点は [緯度, 経度] の数字2つだけを残す
+      $points = [];
+      foreach ($route["points"] as $p) {
+        if (is_array($p) && count($p) == 2 && is_numeric($p[0]) && is_numeric($p[1])) {
+          $points[] = [round((float)$p[0], 5), round((float)$p[1], 5)];
+        }
+      }
+      if (count($points) < 2) {
+        continue;
+      }
+      $routes[] = [
+        "km" => (float)$route["km"],
+        "points" => $points,
+      ];
     }
   }
 }
