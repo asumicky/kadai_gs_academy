@@ -18,9 +18,10 @@ $kcal = (int)$_POST["kcal"];         // 消費カロリー(数字にする)
 $artist = clean($_POST["artist"]);   // アーティスト
 $comment = clean($_POST["comment"]); // コメント(空でもよい)
 $plan_json = $_POST["plan"];         // 区間ごとの曲(JSONの文字列)
+$route_json = clean($_POST["route"]); // 歩いた道の形(JSONの文字列)
 
-// プランが正しい JSON でなければ保存しないで入力画面に戻す
-if (!is_array(json_decode($plan_json, true))) {
+// プランと道が正しい JSON でなければ保存しないで入力画面に戻す
+if (!is_array(json_decode($plan_json, true)) || !is_array(json_decode($route_json, true))) {
   header("Location: start.php");
   exit();
 }
@@ -29,10 +30,11 @@ if (!is_array(json_decode($plan_json, true))) {
 $date = date('Y-m-d');
 
 // ② 保存する1行を作る
-// 順番は「日付|出発地点|距離|kcal|アーティスト|コメント|曲のプラン(JSON)」
-// 曲名に | が入っていても崩れないように JSON は一番最後に置く
-// (読むときに explode の3つ目の引数で「7つまでに分ける」と決めると最後の列は切られない)
-$write_data = "{$date}|{$place}|{$km}|{$kcal}|{$artist}|{$comment}|{$plan_json}\n";
+// 順番は「日付|出発地点|距離|kcal|アーティスト|コメント|道(JSON)|曲のプラン(JSON)」
+// 道は数字だけなので | は入らない
+// 曲名に | が入っていても崩れないように曲のプランは一番最後に置く
+// (読むときに explode の3つ目の引数で「8つまでに分ける」と決めると最後の列は切られない)
+$write_data = "{$date}|{$place}|{$km}|{$kcal}|{$artist}|{$comment}|{$route_json}|{$plan_json}\n";
 
 // 【確認用】作った1行を表示してここで止める
 // 確かめたいときだけ // を外す

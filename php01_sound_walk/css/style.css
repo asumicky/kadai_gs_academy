@@ -473,3 +473,31 @@ form:has(#mode-kcal:checked) .panel-km {
   padding: 12px 14px;
   font-size: 14px;
 }
+
+/* ===== 地図(Leaflet) ===== */
+/* 写真と同じく小さめの角丸と影を付ける */
+.map {
+  height: 260px;                 /* 高さを決めないと地図が出ない */
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  overflow: hidden;              /* 角丸からはみ出した地図を隠す */
+  position: relative;
+  z-index: 0;                    /* 地図の部品がほかの部品より前に出ないようにする */
+}
+
+/* 地図の画像を白黒にしてアプリの色(黒・グレー・白)に合わせる */
+.map .leaflet-tile-pane {
+  filter: grayscale(1);
+}
+
+/* 道を選ぶタブと下の濃いカードの間をあける */
+.route {
+  margin-top: 24px;
+}
+
+/* 記録の中の小さな地図 */
+.mini-map {
+  height: 150px;
+  margin-top: 12px;
+  box-shadow: none;
+}

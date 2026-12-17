@@ -15,19 +15,19 @@ if (file_exists("data/walk.txt")) {
   // 読む行がなくなったらくり返しが終わる
   while ($line = fgets($file)) {
     // 1行を | のところで切り分けて配列にする
-    // 3つ目の 7 は「7つまでに分ける」という意味で、最後の JSON の中に | があっても切られない
-    // [0]日付 [1]出発地点 [2]距離 [3]kcal [4]アーティスト [5]コメント [6]曲のプラン(JSON)
-    $data = explode("|", trim($line), 7);
+    // 3つ目の 8 は「8つまでに分ける」という意味で、最後の JSON の中に | があっても切られない
+    // [0]日付 [1]出発地点 [2]距離 [3]kcal [4]アーティスト [5]コメント [6]道(JSON) [7]曲のプラン(JSON)
+    $data = explode("|", trim($line), 8);
     // 【確認用】切り分けた中身を表示する
     //var_dump($data);
 
-    // 7つに分かれなかった行(古い形や空の行)は飛ばす
-    if (count($data) < 7) {
+    // 8つに分かれなかった行(古い形や空の行)は飛ばす
+    if (count($data) < 8) {
       continue;
     }
 
     // 曲のプランの JSON を配列に戻す
-    $plan = json_decode($data[6], true);
+    $plan = json_decode($data[7], true);
     if (!is_array($plan)) {
       $plan = [];
     }
@@ -47,6 +47,10 @@ if (file_exists("data/walk.txt")) {
       $info .= " ・約" . (int)$data[3] . "kcal";
     }
     $card .= "<p class=\"info\">" . $info . "</p>";
+
+    // 歩いた道の小さな地図
+    // 道の点の並びを data-route に入れておき、下の JavaScript で地図に描く
+    $card .= "<div class=\"map mini-map\" data-route=\"" . htmlspecialchars($data[6]) . "\"></div>";
 
     // 区間ごとの曲の一覧
     $card .= "<ol class=\"list\">";
@@ -97,6 +101,8 @@ if ($str == "") {
     <!-- スマホで見たときに画面の幅に合わせて表示する -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 見た目の設定(cssフォルダの style.css)を読み込む -->
+    <!-- 地図を表示する Leaflet の見た目 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="css/style.css">
     <!-- ブラウザのタブに出る名前 -->
     <title>散歩の記録 | Sound Walk</title>
@@ -116,5 +122,26 @@ if ($str == "") {
 
         <a class="sub-link" href="index.php">使い方を見る</a>
     </main>
+
+    <!-- 地図を表示する Leaflet の本体 -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 記録ごとの小さな地図に歩いた道を描く
+        document.querySelectorAll(".mini-map").forEach((box) => {
+            // data-route に入れた JSON の文字列を配列に戻す
+            const points = JSON.parse(box.dataset.route);
+            // 小さな地図なので動かしたり拡大したりできないようにする
+            const map = L.map(box, {
+                zoomControl: false, dragging: false, scrollWheelZoom: false,
+                doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false,
+                attributionControl: false,
+            });
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+            if (points.length > 0) {
+                const line = L.polyline(points, { color: "#121214", weight: 4 }).addTo(map);
+                map.fitBounds(line.getBounds(), { padding: [12, 12] });
+            }
+        });
+    </script>
 </body>
 </html>

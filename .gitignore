@@ -6,3 +6,6 @@ api/js/config.js
 # PHP課題の保存データ(入力内容)は上げない。フォルダを残す .gitkeep だけ記録する
 */data/*
 !*/data/.gitkeep
+
+# APIキーを書いたファイルは上げない
+*/config.php

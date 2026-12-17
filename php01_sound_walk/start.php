@@ -41,7 +41,7 @@ $artist = $_POST["artist"] ?? "";
                 <!-- type="button" はフォームを送信しない普通のボタン -->
                 <button type="button" class="locate" id="locate">現在地</button>
             </div>
-            <p class="help" id="place-help">記録に残す名前です。「現在地」を押すと自動で入ります</p>
+            <p class="help" id="place-help">「現在地」を押すと、今いる場所から歩ける道を探します。名前は記録に残ります</p>
             <!-- 現在地の緯度と経度(画面には出さない) -->
             <!-- 段階2で道の候補を作るときに使う -->
             <input type="hidden" name="lat" id="lat" value="<?php echo htmlspecialchars($lat); ?>">
@@ -99,8 +99,8 @@ $artist = $_POST["artist"] ?? "";
     <script>
         // 「現在地」ボタン
         // 1 ブラウザの位置情報で今いる場所の緯度と経度を調べる
-        // 2 OpenStreetMap の Nominatim(無料の住所検索)で地名に変える
-        // 3 出発地点の欄に地名を入れ 緯度と経度は hidden の欄に入れる
+        // 2 緯度と経度は hidden の欄に入れ 出発地点の欄には「現在地」と入れる
+        // 位置はどこにも送らない(このページの中に入れるだけ)
         const locateButton = document.querySelector("#locate");
         const placeInput = document.querySelector("#place");
         const help = document.querySelector("#place-help");
@@ -116,28 +116,15 @@ $artist = $_POST["artist"] ?? "";
 
             // getCurrentPosition(うまくいったときの処理, 失敗したときの処理)
             navigator.geolocation.getCurrentPosition(
-                async (position) => {
-                    const lat = position.coords.latitude;   // 緯度
-                    const lng = position.coords.longitude;  // 経度
-                    document.querySelector("#lat").value = lat;
-                    document.querySelector("#lng").value = lng;
+                (position) => {
+                    // 緯度と経度は hidden の欄に入れる(段階2で道を作るときに使う)
+                    document.querySelector("#lat").value = position.coords.latitude;   // 緯度
+                    document.querySelector("#lng").value = position.coords.longitude;  // 経度
 
-                    try {
-                        // 緯度と経度から地名を調べる(日本語で返してもらう)
-                        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&accept-language=ja`;
-                        const res = await fetch(url);
-                        const data = await res.json();
-                        const a = data.address || {};
-                        // 市区町村と町の名前をつなげる(ないものは空にする)
-                        const city = a.city || a.town || a.village || a.county || "";
-                        const town = a.suburb || a.quarter || a.neighbourhood || "";
-                        placeInput.value = (city + town) || "現在地";
-                        help.textContent = "現在地を入れました。名前は書きかえてもかまいません";
-                    } catch (e) {
-                        // 地名がわからなかったときは「現在地」と入れる
-                        placeInput.value = "現在地";
-                        help.textContent = "地名がわからなかったので「現在地」と入れました。書きかえてもかまいません";
-                    }
+                    // 出発地点の欄には「現在地」と入れる
+                    // 地名を調べるには位置を外部のサービスに送る必要があるので、ここでは調べない
+                    placeInput.value = "現在地";
+                    help.textContent = "現在地を使います。名前は書きかえてもかまいません";
                 },
                 () => {
                     // 位置情報の使用を許可しなかったときなど

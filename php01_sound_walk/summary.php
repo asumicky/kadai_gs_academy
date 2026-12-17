@@ -1,11 +1,15 @@
 <?php
 
 // ① plan.php から届いた値を受け取る
-$place = $_POST["place"];
-$km = (float)$_POST["km"];
-$kcal = (int)$_POST["kcal"];
-$artist = $_POST["artist"];
-$plan_json = $_POST["plan"];
+// plan.php からは道3本分のデータが届くので、選んだコースの番号(route)の分だけを使う
+// (int) は数字にする書き方 / ?? は「届いていなければ右を使う」という意味
+$i = (int)($_POST["route"] ?? 0);
+$place = $_POST["place"] ?? "";
+$artist = $_POST["artist"] ?? "";
+$km = (float)($_POST["kms"][$i] ?? 0);
+$kcal = (int)($_POST["kcals"][$i] ?? 0);
+$plan_json = $_POST["plans"][$i] ?? "[]";
+$route_json = $_POST["routes"][$i] ?? "[]";  // 道の形(地図に描く点の並び)
 
 // ② JSON の文字列を配列に戻す(plan.php の json_encode の反対)
 $plan = json_decode($plan_json, true);
@@ -27,6 +31,8 @@ $minutes = $km / 4 * 60;
     <!-- スマホで見たときに画面の幅に合わせて表示する -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 見た目の設定(cssフォルダの style.css)を読み込む -->
+    <!-- 地図を表示する Leaflet の見た目 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="css/style.css">
     <!-- ブラウザのタブに出る名前 -->
     <title>今日のまとめ | Sound Walk</title>
@@ -50,6 +56,10 @@ $minutes = $km / 4 * 60;
                 </p>
             </div>
         </div>
+
+        <!-- 歩いた道 -->
+        <h2>歩いた道</h2>
+        <div id="map" class="map"></div>
 
         <!-- どこでどの曲が流れたか -->
         <h2>流れた曲</h2>
@@ -83,8 +93,29 @@ $minutes = $km / 4 * 60;
             <input type="hidden" name="kcal" value="<?php echo $kcal; ?>">
             <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist); ?>">
             <input type="hidden" name="plan" value="<?php echo htmlspecialchars($plan_json); ?>">
+            <input type="hidden" name="route" value="<?php echo htmlspecialchars($route_json); ?>">
             <button type="submit">記録する</button>
         </form>
     </main>
+
+    <!-- 地図を表示する Leaflet の本体 -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 歩いた道を地図に描く
+        // json_decode と json_encode を通して、正しい形のデータだけを JavaScript に渡す
+        const points = <?php echo json_encode(json_decode($route_json, true) ?? []); ?>;
+        const map = L.map("map");
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap",
+        }).addTo(map);
+        if (points.length > 0) {
+            const line = L.polyline(points, { color: "#121214", weight: 5 }).addTo(map);
+            map.fitBounds(line.getBounds(), { padding: [24, 24] });
+        } else {
+            // 道のデータがないときは日本全体を出す
+            map.setView([36, 138], 4);
+        }
+    </script>
 </body>
 </html>
