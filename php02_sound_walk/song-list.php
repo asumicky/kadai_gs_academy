@@ -1,130 +1,150 @@
 <?php
-// 1回の散歩を1枚のカードにして、ここにためていく(新しい順に並べるため配列にする)
+// 1回の散歩を1枚のカードにして、ここにためていく
 $cards = [];
 
-// 保存した散歩の記録を開く
-// まだ1回も保存していないとファイルがないので file_exists で確かめる
-if (file_exists("data/walk.txt")) {
-  // "r" は読むだけのモード
-  $file = fopen("data/walk.txt", "r");
-  // 読んでいる間にほかの人が書きかえないように鍵をかける
-  // LOCK_SH は「読む人どうしは同時に読んでよい」鍵
-  flock($file, LOCK_SH);
-
-  // fgets で1行ずつ読む
-  // 読む行がなくなったらくり返しが終わる
-  while ($line = fgets($file)) {
-    // 1行を | のところで切り分けて配列にする
-    // 3つ目の 9 は「9つまでに分ける」という意味で、最後の JSON の中に | があっても切られない
-    // [0]日付 [1]出発地点 [2]距離 [3]kcal [4]アーティスト [5]コメント [6]道(JSON) [7]写真(JSON) [8]曲のプラン(JSON)
-    $data = explode("|", trim($line), 9);
-    // 【確認用】切り分けた中身を表示する
-    //var_dump($data);
-
-    // 9つに分かれなかった行(古い形や空の行)は飛ばす
-    if (count($data) < 9) {
-      continue;
-    }
-
-    // 曲のプランの JSON を配列に戻す
-    $plan = json_decode($data[8], true);
-    if (!is_array($plan)) {
-      $plan = [];
-    }
-
-    // 1回の散歩を1つの <li> にする
-    // 中身はそれぞれ htmlspecialchars で < や > などを文字に変えてから入れる
-    $card = "<li class=\"walk\">";
-    // 上の段:左に日付・出発地点・アーティスト、右に距離
-    $card .= "<div class=\"walk-head\">";
-    $card .= "<div>";
-    $card .= "<p class=\"date\">" . htmlspecialchars($data[0]) . "</p>";
-    $card .= "<p class=\"place\">" . htmlspecialchars($data[1]) . " から</p>";
-    // アーティストとカロリー(カロリーは計算できたときだけ)
-    $info = htmlspecialchars($data[4]);
-    if ((int)$data[3] > 0) {
-      $info .= " ・約" . (int)$data[3] . "kcal";
-    }
-    $card .= "<p class=\"info\">" . $info . "</p>";
-    $card .= "</div>";
-    $card .= "<p class=\"km\">" . round((float)$data[2], 1) . "<small>km</small></p>";
-    $card .= "</div>";
-
-    // ===== 思い出の表示 =====
-    // 写真の上に半透明の黒を重ね、その上に歩いた道の形を白い線で描く
-    // ▶ を押すと、その日に流れた曲が順番に流れ、写真が切りかわり、道の今の区間が光る(下の JavaScript)
-    // 道・距離・曲を data-〇〇 に入れておき JavaScript で読む
-    $songs = [];
-    foreach ($plan as $item) {
-      $songs[] = [
-        "song" => $item["song"],
-        "preview" => $item["preview"],
-        "start_km" => $item["start_km"],
-        "end_km" => $item["end_km"],
-      ];
-    }
-    $card .= "<div class=\"memory\" data-route=\"" . htmlspecialchars($data[6]) . "\" data-km=\"" . (float)$data[2] . "\" data-songs=\"" . htmlspecialchars(json_encode($songs, JSON_UNESCAPED_UNICODE)) . "\">";
-
-    // 写真(重ねて置き、表示する1枚にだけ is-shown を付ける)
-    $photos = json_decode($data[7], true);
-    if (is_array($photos)) {
-      foreach ($photos as $n => $photo) {
-        // basename でファイル名だけにする(フォルダをさかのぼる ../ などを入れられても安全にする)
-        // loading="lazy" は画面に近づいてから写真を読み込む(ページを早く出すため)
-        $shown = "";
-        if ($n == 0) {
-          $shown = " is-shown";
-        }
-        $card .= "<img class=\"memory-photo" . $shown . "\" src=\"data/photos/" . htmlspecialchars(basename($photo)) . "\" alt=\"\" loading=\"lazy\">";
-      }
-    }
-    // 半透明の黒
-    $card .= "<div class=\"memory-shade\"></div>";
-    // 道の形を描く場所(svg は線や図形を描ける部品)
-    $card .= "<svg class=\"memory-route\" viewBox=\"0 0 300 200\"></svg>";
-    // 今流れている曲名と再生ボタン
-    $card .= "<p class=\"memory-now\"></p>";
-    $card .= "<button type=\"button\" class=\"memory-play\" aria-label=\"思い出を再生\">▶</button>";
-    $card .= "</div>";
-
-    // コメントは書いてあるときだけ出す
-    if ($data[5] != "") {
-      $card .= "<p class=\"comment\">" . htmlspecialchars($data[5]) . "</p>";
-    }
-
-    // 区間ごとの曲の一覧
-    // 記録が増えると縦に長くなるので、details で最初はたたんでおく(押すと開く)
-    $card .= "<details>";
-    $card .= "<summary>流れた曲 " . count($plan) . "曲</summary>";
-    $card .= "<ol class=\"list\">";
-    foreach ($plan as $item) {
-      $rarity = (int)$item["rarity"];
-      $card .= "<li>";
-      $card .= "<div class=\"body\">";
-      $card .= "<p class=\"title\">" . htmlspecialchars($item["song"]) . "</p>";
-      // レア度:str_repeat で ★ をレア度の数だけくり返す(3 → ★★★)
-      // 残りは薄い★にする
-      $card .= "<p class=\"meta\">" . htmlspecialchars($item["start_km"]) . "km〜 ";
-      $card .= "<span class=\"rate\">" . str_repeat("★", $rarity) . "<span class=\"off\">" . str_repeat("★", 5 - $rarity) . "</span></span></p>";
-      $card .= "</div>";
-      $card .= "</li>";
-    }
-    $card .= "</ol>";
-    $card .= "</details>";
-
-    $card .= "</li>";
-
-    $cards[] = $card;
-  }
-
-  // 鍵を外してファイルを閉じる
-  flock($file, LOCK_UN);
-  fclose($file);
+// ① DB に接続する
+// 接続に必要な情報($dbn・$user・$pwd)は config.php に書いてあるので読み込む
+include("config.php");
+try {
+  $pdo = new PDO($dbn, $user, $pwd);
+} catch (PDOException $e) {
+  echo json_encode(["db error" => "{$e->getMessage()}"]);
+  exit();
 }
 
-// array_reverse で順番を逆にして新しい散歩を上にする
+// ② 散歩の記録を取り出す SQL を作る
+// ORDER BY created_at DESC で保存した日時の新しい順に並べる(DESC は大きい順)
+$sql = 'SELECT * FROM walk_table ORDER BY created_at DESC';
+$stmt = $pdo->prepare($sql);
+
+// ③ SQL を実行する
+try {
+  $status = $stmt->execute();
+} catch (PDOException $e) {
+  echo json_encode(["sql error" => "{$e->getMessage()}"]);
+  exit();
+}
+
+// ④ 取り出した記録を配列にする
+// PDO::FETCH_ASSOC で、$record["place"] のようにカラム名で値を取り出せる形になる
+$result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// 【確認用】取り出した中身を表示する
+//var_dump($result);
+
+// ⑤ 1件ずつカードにする
+foreach ($result as $record) {
+  // 曲のプランの JSON を配列に戻す
+  $plan = json_decode($record["plan"], true);
+  if (!is_array($plan)) {
+    $plan = [];
+  }
+
+  // 1回の散歩を1つの <li> にする
+  // 中身はそれぞれ htmlspecialchars で < や > などを文字に変えてから入れる
+  $card = "<li class=\"walk\">";
+  // 上の段:左に日付・出発地点・アーティスト、右に距離
+  $card .= "<div class=\"walk-head\">";
+  $card .= "<div>";
+  $card .= "<p class=\"date\">" . htmlspecialchars(date("Y-m-d", strtotime($record["created_at"]))) . "</p>";
+  // 出発地点
+  // $record["place"] で出発地点を取り出し、htmlspecialchars で < や > を文字に変えてから入れる
+  // (<script> のような文字が入っていてもプログラムとして動かないようにするため)
+  // \" は文字の中で " を使うための書き方 / $card .= は $card の後ろに足す
+  $card .= "<p class=\"place\">" . htmlspecialchars($record["place"]) . " から</p>";
+
+  // アーティストとカロリー(カロリーは計算できたときだけ)
+  // すぐ $card に足さずに $info に入れておき、カロリーがあれば後ろにつなげる
+  $info = htmlspecialchars($record["artist"]);
+  // (int) で整数にする(DB からは "120" のような文字で届くので、数として比べるため)
+  // 体重を入れずにカロリーを計算できなかったときは 0 なので出さない
+  if ((int)$record["kcal"] > 0) {
+    $info .= " ・約" . (int)$record["kcal"] . "kcal";
+  }
+  $card .= "<p class=\"info\">" . $info . "</p>";
+  $card .= "</div>";
+
+  // 距離
+  // (float) で小数の数にして、round(数, 1) で小数第1位までに丸める(2.65 → 2.7)
+  // 数にしてあるので < などが入る心配がなく、htmlspecialchars はいらない
+  $card .= "<p class=\"km\">" . round((float)$record["km"], 1) . "<small>km</small></p>";
+  $card .= "</div>";
+
+  // ===== 思い出の表示 =====
+  // 写真の上に半透明の黒を重ね、その上に歩いた道の形を白い線で描く
+  // ▶ を押すと、その日に流れた曲が順番に流れ、写真が切りかわり、道の今の区間が光る(下の JavaScript)
+  // 道・距離・曲を data-〇〇 に入れておき JavaScript で読む
+  $songs = [];
+  foreach ($plan as $item) {
+    $songs[] = [
+      "song" => $item["song"],
+      "preview" => $item["preview"],
+      "start_km" => $item["start_km"],
+      "end_km" => $item["end_km"],
+    ];
+  }
+  // data-〇〇 は HTML の部品に好きなデータをしまっておける属性
+  // data-route には道の点の並び(JSON の文字)を入れる
+  // JSON の中の " で属性が途中で切れないように、htmlspecialchars で &quot; に変える
+  $card .= "<div class=\"memory\" data-route=\"" . htmlspecialchars($record["route"]) . "\" data-km=\"" . (float)$record["km"] . "\" data-songs=\"" . htmlspecialchars(json_encode($songs, JSON_UNESCAPED_UNICODE)) . "\">";
+
+  // 写真(重ねて置き、表示する1枚にだけ is-shown を付ける)
+  // $record["photos"] には ["a1b2c3.jpg","d4e5f6.jpg"] のような写真のファイル名の並びが JSON の文字で入っている
+  // json_decode で PHP の配列に戻すと、下の foreach で1枚ずつ <img> にできる
+  $photos = json_decode($record["photos"], true);
+  if (is_array($photos)) {
+    foreach ($photos as $n => $photo) {
+      // basename でファイル名だけにする(フォルダをさかのぼる ../ などを入れられても安全にする)
+      // loading="lazy" は画面に近づいてから写真を読み込む(ページを早く出すため)
+      $shown = "";
+      if ($n == 0) {
+        $shown = " is-shown";
+      }
+      $card .= "<img class=\"memory-photo" . $shown . "\" src=\"data/photos/" . htmlspecialchars(basename($photo)) . "\" alt=\"\" loading=\"lazy\">";
+    }
+  }
+  // 半透明の黒
+  $card .= "<div class=\"memory-shade\"></div>";
+  // 道の形を描く場所(svg は線や図形を描ける部品)
+  $card .= "<svg class=\"memory-route\" viewBox=\"0 0 300 200\"></svg>";
+  // 今流れている曲名と再生ボタン
+  $card .= "<p class=\"memory-now\"></p>";
+  $card .= "<button type=\"button\" class=\"memory-play\" aria-label=\"思い出を再生\">▶</button>";
+  $card .= "</div>";
+
+  // コメントは書いてあるときだけ出す
+  // nl2br は改行を <br> に変える(htmlspecialchars の外側に書く。逆だと <br> が文字として出てしまう)
+  if ($record["comment"] != "") {
+    $card .= "<p class=\"comment\">" . nl2br(htmlspecialchars($record["comment"])) . "</p>";
+  }
+
+  // 区間ごとの曲の一覧
+  // 記録が増えると縦に長くなるので、details で最初はたたんでおく(押すと開く)
+  $card .= "<details>";
+  $card .= "<summary>流れた曲 " . count($plan) . "曲</summary>";
+  $card .= "<ol class=\"list\">";
+  foreach ($plan as $item) {
+    $rarity = (int)$item["rarity"];
+    $card .= "<li>";
+    $card .= "<div class=\"body\">";
+    $card .= "<p class=\"title\">" . htmlspecialchars($item["song"]) . "</p>";
+    // レア度:str_repeat で ★ をレア度の数だけくり返す(3 → ★★★)
+    // 残りは薄い★にする
+    $card .= "<p class=\"meta\">" . htmlspecialchars($item["start_km"]) . "km〜 ";
+    $card .= "<span class=\"rate\">" . str_repeat("★", $rarity) . "<span class=\"off\">" . str_repeat("★", 5 - $rarity) . "</span></span></p>";
+    $card .= "</div>";
+    $card .= "</li>";
+  }
+  $card .= "</ol>";
+  $card .= "</details>";
+
+  $card .= "</li>";
+
+  $cards[] = $card;
+}
+
 // implode で配列をつないで1つの文字列にする
-$str = implode("", array_reverse($cards));
+// 新しい順は SQL の ORDER BY で並べてあるので、array_reverse はいらない
+$str = implode("", $cards);
 
 // まだ記録がないとき
 if ($str == "") {
