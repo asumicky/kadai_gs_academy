@@ -1,0 +1,22 @@
+# data フォルダの設定(Apache が読む)
+# 記録には歩いた道の座標が入っているので、ブラウザから直接読めないようにする
+# 写真は記録の画面に出すので、開ける状態のまま
+
+# .txt のファイル(walk.txt)はブラウザから開けないようにする
+# PHP(song-list.php など)がサーバーの中で読むのには影響しない
+<FilesMatch "\.txt$">
+  Require all denied
+</FilesMatch>
+
+# .htaccess 自体と .gitkeep も開けないようにする
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+# 万一 PHP のファイルが置かれても実行させない(写真の保存先に悪いファイルを置かれたときのため)
+<FilesMatch "\.(php|phtml|phar)$">
+  Require all denied
+</FilesMatch>
+
+# フォルダを開いたときに、中のファイルの一覧を出さない
+Options -Indexes
