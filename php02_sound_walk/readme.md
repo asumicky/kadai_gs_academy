@@ -8,7 +8,8 @@
 
 好きなアーティストの曲を区間ごとに流しながら、今いる場所から一周する散歩アプリ。
 
-- 公開URL:https://gs-deploy-imo.sakura.ne.jp/php01_sound_walk/
+- 公開URL:https://gs-deploy-imo.sakura.ne.jp/php02_sound_walk/
+- PHP01 の Sound Walk の記録の保存先を、テキストファイルから DB(MySQL)に変えた版
 
 | 使い方 | 散歩の準備 | コースを選ぶ |
 |---|---|---|
@@ -27,8 +28,8 @@
 3. コースを選ぶ(plan.php):地図に3コース、流れる曲のジャケット
 4. 散歩中(walk.php):地図、流れる曲、再生ボタン
 5. おつかれさまでした(summary.php):歩いた距離・時間・カロリー、歩いた道、写真、ひとこと
-6. 保存(create.php):1回の散歩を1行で data/walk.txt に追記
-7. 散歩の記録(song-list.php):これまでの散歩をカードで一覧
+6. 保存(create.php):1回の散歩を DB の walk_table に1件追加
+7. 散歩の記録(song-list.php):DB から新しい順に取り出し、カードで一覧
 
 ## 4. 工夫した点・こだわった点
 
@@ -87,24 +88,45 @@
   - 写真は4秒ごとに切りかえ
 - 流れた曲の一覧はたたんでおき、押すと開く
 
-### 保存の形
+### 保存の形(DB)
 
-- data/walk.txt に1回の散歩を1行で保存
-- 順番は「日付|出発地点|距離|kcal|アーティスト|コメント|道|写真|曲のプラン」
-- 曲名に | が入っても崩れないよう、曲のプランを最後に置き `explode("|", $line, 9)` で9つに分割
-- 入力の中の | と改行はスペースに置きかえ
+- DB は gs_sound_walk、テーブルは walk_table(照合順序 utf8mb4_bin)
+- 1回の散歩を1件として保存
+- 保存は INSERT、一覧は SELECT(PDO の prepare・bindValue・execute)
+- 一覧は `ORDER BY created_at DESC` で新しい順
+- 日時は SQL の `now()` で保存し、一覧では日付だけを表示
+- 道・写真・曲のプランは、配列を JSON の文字にして1つのカラムに保存
+  - 道と曲のプランは長くなるので MEDIUMTEXT
+- テキストファイルのときに必要だった | と改行の置きかえは不要に
+  - ひとことの改行もそのまま保存し、表示は `nl2br` で改行
 - 曲も道も空の記録は保存しない
+
+| カラム | 型 | 中身 |
+|---|---|---|
+| id | INT(主キー、自動で番号) | 記録の番号 |
+| place | VARCHAR(64) | 出発地点 |
+| km | DECIMAL(5,2) | 歩いた距離 |
+| kcal | INT | 消費カロリー |
+| artist | VARCHAR(128) | アーティスト |
+| comment | TEXT | ひとこと |
+| route | MEDIUMTEXT | 歩いた道の点の並び(JSON) |
+| photos | TEXT | 写真のファイル名の並び(JSON) |
+| plan | MEDIUMTEXT | 区間ごとの曲(JSON) |
+| created_at | DATETIME | 保存した日時 |
+| updated_at | DATETIME | 更新した日時 |
 
 ### 安全のため
 
-- APIキーは config.php に書き、GitHub には上げない(config.sample.php は空のキーの見本)
+- APIキーと DB の接続情報は config.php に書き、GitHub には上げない(config.sample.php は値が空の見本)
+- SQL に入力の値を直接書かず、バインド変数で渡す(SQL インジェクション対策)
 - APIキーは PHP の中だけで使い、JavaScript には出さない
-- data フォルダの中身(記録と写真)は GitHub に上げない
+- data フォルダの中身(写真)は GitHub に上げない
 - 表示する文字は htmlspecialchars で < や > を文字に変換
 
 ## 5. 次回トライしたいこと(または機能)
 
 - Spotify でのフル再生(今は iTunes の30秒試聴)
+- 曲と写真を別のテーブルに分けて、「この曲が流れた散歩」などを SQL で探せるように
 - さくらサーバーに公開して、スマホで実際に歩いて確認
   - 位置情報で曲が切りかわるか
   - 歩いた距離とバーが進むか
@@ -119,6 +141,7 @@
 
 ## 参考にした資料
 
+- G's ACADEMY 講義資料 PHP02(DB と PDO)
 - iTunes Search API(Apple)
 - OpenRouteService
 - FOSSGIS の OSRM(routing.openstreetmap.de)
