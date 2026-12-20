@@ -129,7 +129,7 @@ if ($error == "") {
 // キーがないときはここを飛ばして、下の ⑦ の予備の道案内を使う
 $routes = [];
 if ($error == "" && $ors_key != "") {
-  $url = "https://api.openrouteservice.org/v2/directions/foot-walking/geojson";
+  $url = "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson";
   for ($seed = 0; $seed < 3; $seed++) {
     // 送る中身(JSON)
     // 座標は [経度, 緯度] の順で書く決まり
