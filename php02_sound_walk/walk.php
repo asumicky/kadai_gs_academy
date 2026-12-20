@@ -100,6 +100,14 @@ if (count($plan) == 0 || count($points) == 0) {
         </form>
     </main>
 
+    <!-- 「散歩をはじめる」ボタン -->
+    <!-- スマホは押さないと音を流せないので、このボタンを押したときに曲を流し始める -->
+    <!-- 最初から出しておき(is-shown)、押したら隠す -->
+    <div class="start-bar is-shown" id="start-bar">
+        <p>出発地点に着いたら押してください</p>
+        <button type="button" id="start">散歩をはじめる</button>
+    </div>
+
     <!-- ゴールが近づいたら下から出てくる「歩き終わった」ボタン -->
     <!-- 最初は隠しておき、JavaScript で is-shown クラスを付けると出てくる -->
     <div class="finish-bar" id="finish-bar">
@@ -210,6 +218,23 @@ if (count($plan) == 0 || count($points) == 0) {
             checkGoal();
         }
 
+        // ===== 画面を消さないようにする(Wake Lock) =====
+        let wakeLock = null;  // お願いした結果を入れておく箱
+        let walking = false;  // 歩き始めたか(「散歩をはじめる」か ▶ を押したら true)
+
+        // 画面を消さないようにお願いする
+        async function keepScreenOn() {
+            // 使えないブラウザでは何もしない
+            if (!( "wakeLock" in navigator && "request" in navigator.wakeLock  )) {
+                return;
+            }
+            try {
+                wakeLock = await navigator.wakeLock.request("screen");
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
         // ===== ゴールが近いかを調べて「歩き終わった」ボタンを出す =====
         // 次のどちらかでゴールが近いとする
         // ・最後の曲になった(現在地がわからない人のため)
@@ -223,14 +248,44 @@ if (count($plan) == 0 || count($points) == 0) {
             }
         }
 
+        // ===== 散歩をはじめる =====
+        // 歩き始めたときにすることをまとめた関数
+        // 2回目からは何もしない(経過時間が0に戻らないように)
+        function startWalk() {
+            if (walking) {
+                return;
+            }
+            walking = true;
+            startTime = Date.now();   // 経過時間をここから数える
+            keepScreenOn();           // 画面を消さないようにする
+            document.querySelector("#start-bar").classList.remove("is-shown");
+        }
+
+        // 「散歩をはじめる」を押したら、曲を流して歩き始める
+        document.querySelector("#start").addEventListener("click", () => {
+            audio.play();
+            startWalk();
+        });
+
         // 再生と停止
+        // 「散歩をはじめる」を押さずに ▶ を押した人も、歩き始めたことにする
         toggle.addEventListener("click", () => {
             if (audio.paused) {
                 audio.play();
+                startWalk();
             } else {
                 audio.pause();
             }
         });
+
+        // ほかのアプリから戻ってきたら、もう一度お願いする
+        // (ほかのアプリに行ったり画面を消したりすると、自動で解除されるため)
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState == "visible" && walking) {
+                keepScreenOn();
+            }
+        });
+
         // 前の曲・次の曲(最初と最後で止まる)
         document.querySelector("#prev").addEventListener("click", () => {
             if (current > 0) {
@@ -264,14 +319,18 @@ if (count($plan) == 0 || count($points) == 0) {
         audio.addEventListener("pause", () => showPlaying(false));
 
         // 最初の曲を用意しておく
-        // スマホのブラウザは、押されていないのに音を流すことができないので、最初は ▶ を押してもらう
+        // スマホのブラウザは、押されていないのに音を流すことができないので、「散歩をはじめる」で流し始める
         setTrack(0, false);
 
         // ===== 経過時間 =====
-        // 画面を開いた時刻から何分何秒たったかを1秒ごとに表示する
+        // 「散歩をはじめる」を押した時刻から何分何秒たったかを1秒ごとに表示する
         // setInterval(処理, 1000) は1000ミリ秒(1秒)ごとに処理をくり返す
-        const startTime = Date.now();
+        let startTime = null;  // 歩き始めた時刻(はじめるまでは null = まだない)
         setInterval(() => {
+            // はじめる前は 0:00 のまま
+            if (startTime == null) {
+                return;
+            }
             const sec = Math.floor((Date.now() - startTime) / 1000);
             const min = Math.floor(sec / 60);
             // padStart(2, "0") は1けたのときに前に0を付ける(5 → 05)

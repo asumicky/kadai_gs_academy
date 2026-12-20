@@ -305,7 +305,7 @@ if ($error == "") {
             <div id="map" class="map"></div>
 
             <!-- コースの切りかえタブ -->
-            <!-- form="to-walk" を付けると、離れた場所にあるフォーム(下の「散歩をはじめる」)の入力欄として送られる -->
+            <!-- form="to-walk" を付けると、離れた場所にあるフォーム(下の「このコースにする」)の入力欄として送られる -->
             <div class="tabs">
                 <?php foreach ($routes as $i => $route) { ?>
                     <input type="radio" name="route" id="route-<?php echo $i; ?>" value="<?php echo $i; ?>" form="to-walk" <?php if ($i == 0) { echo "checked"; } ?>>
@@ -359,7 +359,7 @@ if ($error == "") {
             <!-- implode で曲名を「、」でつなぐ -->
             <p class="cover-note">「<?php echo htmlspecialchars(implode("」「", $names)); ?>」など</p>
 
-            <!-- 散歩をはじめる -->
+            <!-- このコースにする(散歩中の画面へ移る。歩き出すのは散歩中の画面の「散歩をはじめる」) -->
             <!-- 3本分のデータを全部送り、散歩中の画面で選んだコース(route)の分だけを使う -->
             <!-- name="kms[0]" のように書くと PHP では $_POST["kms"][0] で受け取れる -->
             <form action="walk.php" method="post" id="to-walk">
@@ -371,7 +371,7 @@ if ($error == "") {
                     <input type="hidden" name="plans[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["plan"], JSON_UNESCAPED_UNICODE)); ?>">
                     <input type="hidden" name="routes[<?php echo $i; ?>]" value="<?php echo htmlspecialchars(json_encode($route["points"])); ?>">
                 <?php } ?>
-                <button type="submit">散歩をはじめる</button>
+                <button type="submit">このコースにする</button>
             </form>
         <?php } ?>
 

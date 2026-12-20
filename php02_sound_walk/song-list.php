@@ -108,7 +108,12 @@ foreach ($result as $record) {
   $card .= "<svg class=\"memory-route\" viewBox=\"0 0 300 200\"></svg>";
   // 今流れている曲名と再生ボタン
   $card .= "<p class=\"memory-now\"></p>";
-  $card .= "<button type=\"button\" class=\"memory-play\" aria-label=\"思い出を再生\">▶</button>";
+  // ▶ の文字はスマホで絵文字になるので、散歩中の画面と同じ svg の絵を使う
+  // 再生と一時停止の2つの絵を入れておき、使わない方に is-hidden を付けて隠す
+  $card .= "<button type=\"button\" class=\"memory-play\" aria-label=\"思い出を再生\">";
+  $card .= "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" class=\"icon-play\"><path d=\"M8 5v14l11-7z\" fill=\"currentColor\"/></svg>";
+  $card .= "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" class=\"icon-pause is-hidden\"><path d=\"M7 5h4v14H7zM13 5h4v14h-4z\" fill=\"currentColor\"/></svg>";
+  $card .= "</button>";
   $card .= "</div>";
 
   // コメントは書いてあるときだけ出す
@@ -266,13 +271,20 @@ if ($str == "") {
             m.part.setAttribute("points", xy.join(" "));
         }
 
+        // 流れているときは ❚❚、止まっているときは ▶ の絵にする
+        // classList.toggle(クラス名, true なら付ける / false なら外す)
+        function showPlaying(m, play) {
+            m.button.querySelector(".icon-play").classList.toggle("is-hidden", play);
+            m.button.querySelector(".icon-pause").classList.toggle("is-hidden", !play);
+            m.button.setAttribute("aria-label", play ? "一時停止" : "思い出を再生");
+        }
+
         // 思い出を止める
         function stop(m) {
             audio.pause();
             clearInterval(m.timer);   // 写真の切りかえを止める
             m.box.classList.remove("is-playing");
-            m.button.textContent = "▶";
-            m.button.setAttribute("aria-label", "思い出を再生");
+            showPlaying(m, false);
             playing = null;
         }
 
@@ -284,8 +296,7 @@ if ($str == "") {
             }
             playing = m;
             m.box.classList.add("is-playing");
-            m.button.textContent = "❚❚";
-            m.button.setAttribute("aria-label", "一時停止");
+            showPlaying(m, true);
             playSong(m, m.song);
             // 写真が2枚以上あれば4秒ごとに次の写真にする
             if (m.photos.length > 1) {
