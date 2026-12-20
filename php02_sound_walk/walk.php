@@ -302,6 +302,7 @@ if (count($plan) == 0 || count($points) == 0) {
             li.addEventListener("click", () => setTrack(Number(li.dataset.index), true));
         });
         // 曲が終わったら次の曲へ
+        // 位置がとれているときは loop で同じ曲をくり返すので、ここには来ない(位置がわからない人だけ)
         audio.addEventListener("ended", () => {
             if (current < plan.length - 1) {
                 setTrack(current + 1, true);
@@ -346,6 +347,10 @@ if (count($plan) == 0 || count($points) == 0) {
                 const here = [position.coords.latitude, position.coords.longitude];
                 me.setLatLng(here).addTo(map);
 
+                // 試聴は30秒で終わるが、区間はフルの曲の長さで作っている
+                // 区間を出るまで同じ曲をくり返す(loop)。区間が変わったら下の setTrack で次の曲になる
+                audio.loop = true;
+
                 // 今いる点から先 500m の中で、一番近い道の点を探す
                 // 一周する道なので、ゴールの点とスタートの点を取りちがえないように先だけを見る
                 let best = progress;
@@ -378,6 +383,8 @@ if (count($plan) == 0 || count($points) == 0) {
             }, () => {
                 // 位置がわからないときは、曲の操作だけで使ってもらう
                 document.querySelector("#progress").hidden = false;
+                // くり返さず、30秒で次の曲へ進む(上の ended)
+                audio.loop = false;
             }, { enableHighAccuracy: true });
         }
     </script>
