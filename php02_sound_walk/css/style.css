@@ -48,13 +48,6 @@ main {
   padding: 32px 24px 48px;       /* 内側の余白(上 左右 下) */
 }
 
-/* 画面のいちばん上の小さなアプリ名 */
-.app-name {
-  font-size: 12px;
-  color: var(--gray);
-  margin: 0 0 20px;
-}
-
 /* ページの見出し(大きく細め) */
 h1 {
   font-size: 26px;

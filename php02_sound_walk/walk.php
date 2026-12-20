@@ -46,7 +46,6 @@ if (count($plan) == 0 || count($points) == 0) {
 <body>
     <!-- 下のプレイヤーと重ならないように下の余白を広くとる(class="walking") -->
     <main class="walking">
-        <p class="app-name">Sound Walk</p>
         <!-- 散歩中であることがひと目でわかるように、点滅する丸を付ける -->
         <h1 class="live"><span class="dot"></span>散歩中</h1>
 

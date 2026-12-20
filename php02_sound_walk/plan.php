@@ -293,7 +293,6 @@ if ($error == "") {
 </head>
 <body>
     <main>
-        <p class="app-name">Sound Walk</p>
         <h1>コースを選ぶ</h1>
 
         <?php if ($error != "") { ?>

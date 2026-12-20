@@ -172,7 +172,6 @@ if ($str == "") {
 </head>
 <body>
     <main>
-        <p class="app-name">Sound Walk</p>
         <h1>散歩の記録</h1>
         <!-- 新しく散歩を始めるリンク -->
         <a class="button" href="start.php">散歩に出かける</a>

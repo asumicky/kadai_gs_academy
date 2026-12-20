@@ -26,7 +26,6 @@ $artist = $_POST["artist"] ?? "";
 </head>
 <body>
     <main>
-        <p class="app-name">Sound Walk</p>
         <h1>散歩の準備</h1>
 
         <!-- 入力した内容を plan.php(散歩プランの画面)に送る -->

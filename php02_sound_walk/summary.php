@@ -37,7 +37,6 @@ $minutes = $km / 4 * 60;
 </head>
 <body>
     <main>
-        <p class="app-name">Sound Walk</p>
 
         <!-- 散歩のあとの画面 -->
         <!-- 散歩の前の画面(プラン)は濃いカードで「これから歩く距離」を見せる -->
