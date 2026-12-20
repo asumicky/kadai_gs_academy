@@ -9,6 +9,7 @@ $mode = $_POST["mode"] ?? "km";
 $km = $_POST["km"] ?? "";
 $kcal = $_POST["kcal"] ?? "";
 $weight = $_POST["weight"] ?? "";
+$minutes = $_POST["minutes"] ?? "";
 $artist = $_POST["artist"] ?? "";
 ?>
 <!DOCTYPE html>
@@ -49,14 +50,17 @@ $artist = $_POST["artist"] ?? "";
             <!-- ブラウザで探した道(下の JavaScript で入れる / 画面には出さない) -->
             <input type="hidden" name="routes" id="routes" value="">
 
-            <!-- 距離で決めるかカロリーで決めるかを選ぶタブ -->
-            <!-- 中身は radio ボタンで name="mode" の値(km か kcal)が plan.php に届く -->
+            <!-- 距離・カロリー・時間のどれで決めるかを選ぶタブ -->
+            <!-- 中身は radio ボタンで name="mode" の値(km か kcal か time)が plan.php に届く -->
             <!-- checked は最初から選ばれている方 -->
+            <!-- 距離は「カロリーでも時間でもないとき」に選ぶ(初めて開いたときも距離になる) -->
             <div class="tabs">
-                <input type="radio" name="mode" id="mode-km" value="km" <?php if ($mode != "kcal") { echo "checked"; } ?>>
+                <input type="radio" name="mode" id="mode-km" value="km" <?php if ($mode != "kcal" && $mode != "time") { echo "checked"; } ?>>
                 <label for="mode-km">距離で決める</label>
                 <input type="radio" name="mode" id="mode-kcal" value="kcal" <?php if ($mode == "kcal") { echo "checked"; } ?>>
                 <label for="mode-kcal">カロリーで決める</label>
+                <input type="radio" name="mode" id="mode-time" value="time" <?php if ($mode == "time") { echo "checked"; } ?>>
+                <label for="mode-time">時間で決める</label>
             </div>
 
             <!-- 「距離で決める」を選んだときだけ出す欄 -->
@@ -87,6 +91,20 @@ $artist = $_POST["artist"] ?? "";
                 </div>
                 <!-- 体重はカロリーから距離を計算するのに使う -->
                 <p class="help">同じカロリーでも、体重によって歩く距離が変わるため使います</p>
+            </div>
+
+            <!-- 「時間で決める」を選んだときだけ出す欄 -->
+            <!-- 時間は plan.php で「分 ÷ 60 × 時速4km」の距離に直す -->
+            <!-- min="10" は入力できる一番短い時間(10分) -->
+            <!-- max="300" は入力できる一番長い時間(300分 = 5時間) -->
+            <!-- 300分にしたのは、歩ける距離を20kmまでにしているから(時速4kmで5時間歩くと20km) -->
+            <!-- step="5" は、矢印ボタンを押したときに5分ずつ増えたり減ったりする -->
+            <div class="panel-time">
+                <label for="minutes">歩きたい時間</label>
+                <div class="with-unit">
+                    <input type="number" name="minutes" id="minutes" min="10" max="300" step="5" placeholder="30" value="<?php echo htmlspecialchars($minutes); ?>">
+                    <span>分</span>
+                </div>
             </div>
 
             <label for="artist">聴きたいアーティスト</label>
@@ -150,6 +168,11 @@ $artist = $_POST["artist"] ?? "";
                 const kcal = Number(document.querySelector("#kcal").value);
                 const weight = Number(document.querySelector("#weight").value);
                 return kcal / (1.05 * 3.5 * weight) * 4;
+            }
+            // 時間で決めるときは「分 ÷ 60 × 時速4km」で距離にする(例:30分 → 2km)
+            if (document.querySelector("#mode-time").checked) {
+                const minutes = Number(document.querySelector("#minutes").value);
+                return minutes / 60 * 4;
             }
             return Number(document.querySelector("#km").value);
         }

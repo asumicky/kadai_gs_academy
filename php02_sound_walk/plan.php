@@ -17,11 +17,12 @@ if (file_exists("config.php")) {
 $place = $_POST["place"] ?? "";
 $lat = $_POST["lat"] ?? "";         // 現在地の緯度
 $lng = $_POST["lng"] ?? "";         // 現在地の経度
-$mode = $_POST["mode"] ?? "km";     // km:距離で決める / kcal:カロリーで決める
+$mode = $_POST["mode"] ?? "km";     // km:距離で決める / kcal:カロリーで決める / time:時間で決める
 $km_input = $_POST["km"] ?? "";
 $kcal_input = $_POST["kcal"] ?? "";
 $weight = $_POST["weight"] ?? "";
 $artist_input = $_POST["artist"] ?? "";
+$minutes_input = $_POST["minutes"] ?? "";  // 歩きたい時間(分)
 // 画面に出すアーティスト名(あとで iTunes での正式な名前に置きかえる)
 $artist = $artist_input;
 
@@ -42,6 +43,13 @@ if ($mode == "kcal") {
   } else {
     $hours = (float)$kcal_input / (1.05 * $mets * (float)$weight);
     $km = $hours * $speed;
+  }
+} else if ($mode == "time") {
+  // 時間で決めるときは「分 ÷ 60 × 時速4km」で距離にする
+  if ($minutes_input == "") {
+    $error = "歩きたい時間を入力してください";
+  } else {
+    $km = (float)$minutes_input / 60 * $speed;
   }
 } else {
   // 距離で決めるときは入力された距離をそのまま使う
@@ -377,6 +385,7 @@ if ($error == "") {
             <input type="hidden" name="km" value="<?php echo htmlspecialchars($km_input); ?>">
             <input type="hidden" name="kcal" value="<?php echo htmlspecialchars($kcal_input); ?>">
             <input type="hidden" name="weight" value="<?php echo htmlspecialchars($weight); ?>">
+            <input type="hidden" name="minutes" value="<?php echo htmlspecialchars($minutes_input); ?>">
             <input type="hidden" name="artist" value="<?php echo htmlspecialchars($artist_input); ?>">
             <button type="submit" class="button-sub">条件を変える</button>
         </form>

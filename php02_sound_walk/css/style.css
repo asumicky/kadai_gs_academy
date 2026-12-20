@@ -389,8 +389,15 @@ textarea {
 
 /* 選んでいないタブの入力欄は隠す */
 /* :has() は「中にこの状態の部品があるとき」という意味 */
+/* 距離を選んだら、カロリーと時間の欄を隠す */
 form:has(#mode-km:checked) .panel-kcal,
-form:has(#mode-kcal:checked) .panel-km {
+form:has(#mode-km:checked) .panel-time,
+/* カロリーを選んだら、距離と時間の欄を隠す */
+form:has(#mode-kcal:checked) .panel-km,
+form:has(#mode-kcal:checked) .panel-time,
+/* 時間を選んだら、距離とカロリーの欄を隠す */
+form:has(#mode-time:checked) .panel-km,
+form:has(#mode-time:checked) .panel-kcal {
   display: none;
 }
 

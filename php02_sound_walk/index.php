@@ -14,7 +14,6 @@
     <!-- 使い方の画面 -->
     <!-- 初めての人に使い方を見てもらってから準備の画面(start.php)に進んでもらう -->
     <main>
-        <p class="app-name">Sound Walk</p>
 
         <!-- 濃いカードでアプリ名を大きく見せる -->
         <div class="hero">
