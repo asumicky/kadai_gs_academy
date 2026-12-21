@@ -14,6 +14,12 @@ $ors_key = "";
 // ?? '' は、名前が取れないとき(ターミナルから動かしたときなど)は空の文字にするという意味
 $server_name = $_SERVER['SERVER_NAME'] ?? '';
 
+//Spotify のクライアント ID とクライアントシークレット
+// 手元もさくらも同じ値を使う("" の中に入れる)
+$spotify_client_id = "";
+$spotify_client_secret = "";
+
+// ここから下は、XAMPPとさくらで値を変える
 if ($server_name === 'localhost' || $server_name === '127.0.0.1') {
   // 手元(XAMPP)の DB
   // ユーザーは root、パスワードはなし
