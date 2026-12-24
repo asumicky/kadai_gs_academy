@@ -1,4 +1,7 @@
 <?php
+// Spotify にログインしているかを調べる(していれば、フルの曲を Spotify アプリから流す)
+session_start();
+$spotify_login = ($_SESSION["spotify_refresh"] ?? "") != "";
 
 // ① plan.php から届いた値を受け取る
 // plan.php からは道3本分のデータが届くので、選んだコースの番号(route)の分だけを使う
@@ -69,9 +72,19 @@ if (count($plan) == 0 || count($points) == 0) {
         <!-- 現在地がわからないときのお知らせ(ふだんは隠しておく) -->
         <p class="progress" id="progress" hidden>現在地がわからないので、曲は自分で切りかえてください</p>
 
+        <!-- Spotify で流しているときのお知らせ(ふだんは隠しておく) -->
+        <p class="progress" id="spotify-message" hidden></p>
+
         <!-- 流れる曲の一覧 -->
         <!-- 押すとその曲から流す -->
         <h2>流れる曲</h2>
+        <!-- Spotify で流すときだけ出す、ロゴと Spotify アプリへのリンク -->
+        <div class="spotify-row" id="spotify-row" hidden>
+            <?php if (file_exists("images/spotify-logo.png")) { ?>
+                <img src="images/spotify-logo.png" alt="Spotify">
+            <?php } ?>
+            <a class="spotify-button" id="spotify-link" href="https://open.spotify.com/" target="_blank" rel="noopener">OPEN SPOTIFY</a>
+        </div>
         <ol class="list queue">
             <?php foreach ($plan as $n => $item) { ?>
                 <li data-index="<?php echo $n; ?>">
@@ -103,8 +116,10 @@ if (count($plan) == 0 || count($points) == 0) {
     <!-- スマホは押さないと音を流せないので、このボタンを押したときに曲を流し始める -->
     <!-- 最初から出しておき(is-shown)、押したら隠す -->
     <div class="start-bar is-shown" id="start-bar">
-        <p>出発地点に着いたら押してください</p>
+        <p id="start-message">出発地点に着いたら押してください</p>
         <button type="button" id="start">散歩をはじめる</button>
+        <!-- Spotify で流せなかったときだけ出すボタン -->
+        <button type="button" class="quit" id="use-preview" hidden>30秒の試聴で歩く</button>
     </div>
 
     <!-- ゴールが近づいたら下から出てくる「歩き終わった」ボタン -->
@@ -144,6 +159,7 @@ if (count($plan) == 0 || count($points) == 0) {
         const plan = <?php echo json_encode($plan, JSON_UNESCAPED_UNICODE); ?>;
         const points = <?php echo json_encode($points); ?>;
         const totalKm = <?php echo json_encode($km); ?>;
+        const spotifyLogin = <?php echo json_encode($spotify_login); ?>;  // Spotify にログインしているか
 
         // ===== 道の距離を数える =====
         // 2つの地点の間の距離(km)を緯度と経度から計算する(地球を球として計算する式)
@@ -195,14 +211,23 @@ if (count($plan) == 0 || count($points) == 0) {
         const queue = document.querySelectorAll(".queue li");
         let current = 0;  // 今の曲の番号
 
-        // n 番目の曲にする(play が true ならすぐ流す)
-        function setTrack(n, play) {
+        // Spotify で流すときに使うもの
+        let spotify = false;   // Spotify で流すか(false なら iTunes の試聴)
+        let tracks = [];       // Spotify で見つかった曲(プランと同じ順番 / なかった曲は null)
+        let playing = false;   // 今流れているか
+
+        // n 番目の曲を画面に出す(音は流さない)
+        function showTrack(n) {
             current = n;
             const item = plan[n];
-            audio.src = item.preview;
-            document.querySelector("#player-art").src = item.artwork;
-            document.querySelector("#player-title").textContent = item.song;
-            document.querySelector("#player-meta").textContent = item.start_km + "〜" + item.end_km + "km";
+            // Spotify で流すときは、曲名とジャケットも Spotify のものを出す
+            const info = spotify ? tracks[n] : item;
+            document.querySelector("#player-art").src = info.artwork;
+            document.querySelector("#player-title").textContent = info.song;
+            document.querySelector("#player-meta").textContent = item.start_km + "〜" + item.end_km + "km" + (spotify ? " / " + info.artist : "");
+            if (spotify) {
+                document.querySelector("#spotify-link").href = info.url;
+            }
 
             // 一覧の今の曲に印を付ける
             queue.forEach((li) => li.classList.toggle("is-current", Number(li.dataset.index) == n));
@@ -210,12 +235,152 @@ if (count($plan) == 0 || count($points) == 0) {
             // 地図で今の曲の区間を黒くする
             const part = points.filter((p, k) => cum[k] >= item.start_km && cum[k] <= item.end_km);
             sectionLine.setLatLngs(part);
+            checkGoal();
+        }
 
+        // n 番目の曲を iTunes の試聴で用意する(play が true ならすぐ流す)
+        function setTrack(n, play) {
+            showTrack(n);
+            audio.src = plan[n].preview;
             if (play) {
                 audio.play();
             }
-            checkGoal();
         }
+
+        // ===== Spotify でフルの曲を流す =====
+        // 操作はすべて spotify-play.php にお願いする(トークンをブラウザに出さないため)
+        // action は操作の種類、values はいっしょに送る値
+        async function callSpotify(action, values = {}) {
+            const form = new FormData();
+            form.append("action", action);
+            for (const key in values) {
+                form.append(key, JSON.stringify(values[key]));
+            }
+            try {
+                const res = await fetch("spotify-play.php", { method: "POST", body: form });
+                return await res.json();
+            } catch (e) {
+                return { ok: false, message: "通信できませんでした。電波のよいところでもう一度押してください" };
+            }
+        }
+
+        // お知らせを出す(空の文字なら隠す)
+        function showMessage(text) {
+            // 歩き始める前は「散歩をはじめる」の上、歩き始めたあとは地図の下に出す
+            if (!walking) {
+                document.querySelector("#start-message").textContent = text;
+                return;
+            }
+            const p = document.querySelector("#spotify-message");
+            p.textContent = text;
+            p.hidden = text == "";
+        }
+
+        // 曲の一覧とプレイヤーを、Spotify 用か試聴用に変える
+        function setSpotify(on) {
+            spotify = on;
+            document.querySelector("#spotify-row").hidden = !on;
+            // 前の曲・次の曲は Spotify では使わない(曲順は Spotify アプリに渡してある)
+            document.querySelector("#prev").disabled = on;
+            document.querySelector("#next").disabled = on;
+            queue.forEach((li, n) => {
+                const info = on ? tracks[n] : plan[n];
+                const img = li.querySelector("img");
+                img.hidden = !info;
+                if (info) {
+                    img.src = info.artwork;
+                }
+                li.querySelector(".title").textContent = info ? info.song : "Spotify で見つからない曲(とばします)";
+            });
+        }
+
+        // n 番目から後ろの曲をまとめて Spotify に渡して流す
+        // まとめて渡すので、曲が終わったら Spotify が自動で次の曲へ進む
+        let waitUntil = 0;  // この時刻までは「今の曲」を確かめない(切りかえた直後は前の曲が返ってくるため)
+        async function playSpotify(n) {
+            // 見つからなかった曲はとばす
+            const first = tracks.findIndex((t, k) => k >= n && t);
+            if (first == -1) {
+                return true;
+            }
+            waitUntil = Date.now() + 15000;
+            const uris = tracks.slice(first).filter((t) => t).map((t) => t.uri);
+            const result = await callSpotify("play", { uris: uris });
+            waitUntil = Date.now() + 4000;
+            if (result.ok) {
+                showTrack(first);
+                showMessage("");
+            } else {
+                showMessage(result.message);
+            }
+            showPlaying(result.ok);
+            return result.ok;
+        }
+
+        // 「散歩をはじめる」を押したときに Spotify で流し始める
+        async function startSpotify() {
+            const button = document.querySelector("#start");
+            button.disabled = true;
+            toggle.disabled = true;
+            // 画面を消さないお願いは、押した直後でないと断られることがあるので先にする
+            keepScreenOn();
+            const ok = await playSpotify(0);
+            button.disabled = false;
+            toggle.disabled = false;
+            if (ok) {
+                startWalk();
+            } else {
+                // 流せなかったら、もう一度押すか試聴にするかを選んでもらう
+                document.querySelector("#use-preview").hidden = false;
+            }
+        }
+
+        // 試聴に切りかえて歩き始める
+        document.querySelector("#use-preview").addEventListener("click", () => {
+            setSpotify(false);
+            setTrack(0, true);
+            startWalk();
+        });
+
+        // ページを開いたときに、プランの曲を Spotify で探しておく
+        async function prepareSpotify() {
+            const button = document.querySelector("#start");
+            button.disabled = true;
+            toggle.disabled = true;
+            button.textContent = "曲を準備しています…";
+            // 曲名とアーティスト名だけを送る
+            const songs = plan.map((item) => ({ song: item.song, artist: item.artist }));
+            const result = await callSpotify("search", { songs: songs });
+            button.disabled = false;
+            toggle.disabled = false;
+            button.textContent = "散歩をはじめる";
+            const first = result.ok ? result.tracks.findIndex((t) => t) : -1;
+            if (first == -1) {
+                showMessage((result.message ?? "Spotify で曲が見つかりませんでした") + "。30秒の試聴で流します");
+                return;
+            }
+            tracks = result.tracks;
+            setSpotify(true);
+            showTrack(first);
+            showMessage("先に Spotify アプリで何か1曲流してから、押してください");
+        }
+
+        // 10秒ごとに、今 Spotify でどの曲が流れているかを確かめて、画面を合わせる
+        setInterval(async () => {
+            if (!spotify || !walking || document.hidden || Date.now() < waitUntil) {
+                return;
+            }
+            const state = await callSpotify("state");
+            // 返事を待つあいだに曲を切りかえたときは、古い返事なので使わない
+            if (!state.ok || Date.now() < waitUntil) {
+                return;
+            }
+            showPlaying(state.playing);
+            const n = tracks.findIndex((t, k) => k >= current && t && state.uris.includes(t.uri));
+            if (n != -1 && n != current) {
+                showTrack(n);
+            }
+        }, 10000);
 
         // ===== 画面を消さないようにする(Wake Lock) =====
         let wakeLock = null;  // お願いした結果を入れておく箱
@@ -262,13 +427,33 @@ if (count($plan) == 0 || count($points) == 0) {
 
         // 「散歩をはじめる」を押したら、曲を流して歩き始める
         document.querySelector("#start").addEventListener("click", () => {
+            if (spotify) {
+                startSpotify();
+                return;
+            }
             audio.play();
             startWalk();
         });
 
         // 再生と停止
         // 「散歩をはじめる」を押さずに ▶ を押した人も、歩き始めたことにする
-        toggle.addEventListener("click", () => {
+        toggle.addEventListener("click", async () => {
+            // Spotify のとき
+            if (spotify) {
+                if (!walking) {
+                    startSpotify();
+                    return;
+                }
+                waitUntil = Date.now() + 15000;
+                const result = await callSpotify(playing ? "pause" : "resume");
+                waitUntil = Date.now() + 4000;
+                showMessage(result.ok ? "" : result.message);
+                if (result.ok) {
+                    showPlaying(!playing);
+                }
+                return;
+            }
+            // 試聴のとき
             if (audio.paused) {
                 audio.play();
                 startWalk();
@@ -298,7 +483,12 @@ if (count($plan) == 0 || count($points) == 0) {
         });
         // 一覧の曲を押したらその曲を流す
         queue.forEach((li) => {
-            li.addEventListener("click", () => setTrack(Number(li.dataset.index), true));
+            li.addEventListener("click", () => {
+                // Spotify のときは曲順を渡してあるので、一覧からは選べない
+                if (!spotify) {
+                    setTrack(Number(li.dataset.index), true);
+                }
+            });
         });
         // 曲が終わったら次の曲へ
         // 位置がとれているときは loop で同じ曲をくり返すので、ここには来ない(位置がわからない人だけ)
@@ -310,10 +500,11 @@ if (count($plan) == 0 || count($points) == 0) {
         // 再生中は ❚❚、止まっているときは ▶ の絵にする
         // svg には hidden が効かないので、表示しない方に「is-hidden」というクラスを付ける
         // classList.toggle(クラス名, true なら付ける / false なら外す)
-        function showPlaying(playing) {
-            document.querySelector("#icon-play").classList.toggle("is-hidden", playing);
-            document.querySelector("#icon-pause").classList.toggle("is-hidden", !playing);
-            toggle.setAttribute("aria-label", playing ? "一時停止" : "再生");
+        function showPlaying(on) {
+            playing = on;
+            document.querySelector("#icon-play").classList.toggle("is-hidden", on);
+            document.querySelector("#icon-pause").classList.toggle("is-hidden", !on);
+            toggle.setAttribute("aria-label", on ? "一時停止" : "再生");
         }
         audio.addEventListener("play", () => showPlaying(true));
         audio.addEventListener("pause", () => showPlaying(false));
@@ -321,6 +512,19 @@ if (count($plan) == 0 || count($points) == 0) {
         // 最初の曲を用意しておく
         // スマホのブラウザは、押されていないのに音を流すことができないので、「散歩をはじめる」で流し始める
         setTrack(0, false);
+        // Spotify にログインしていれば、曲を探しておく
+        if (spotifyLogin) {
+            prepareSpotify();
+        }
+        // 歩き終わって次の画面へ移るときは、Spotify も止める
+        // sendBeacon は、ページを離れるときでも確実に送れる書き方(返事は受け取らない)
+        document.querySelector("#finish-form").addEventListener("submit", () => {
+            if (spotify && playing) {
+                const form = new FormData();
+                form.append("action", "pause");
+                navigator.sendBeacon("spotify-play.php", form);
+            }
+        });
 
         // ===== 経過時間 =====
         // 「散歩をはじめる」を押した時刻から何分何秒たったかを1秒ごとに表示する
@@ -341,6 +545,7 @@ if (count($plan) == 0 || count($points) == 0) {
         // watchPosition は位置が変わるたびに中の処理を動かす
         // 道の上で今どこまで来たかを調べて、その区間の曲に切りかえる
         let progress = 0;  // 道の何番目の点まで来たか
+        let section = 0;   // 位置で曲を切りかえた区間の番号(Spotify のときに使う)
         if (navigator.geolocation) {
             navigator.geolocation.watchPosition((position) => {
                 const here = [position.coords.latitude, position.coords.longitude];
@@ -374,14 +579,26 @@ if (count($plan) == 0 || count($points) == 0) {
                 // 今の場所の区間の曲を探す
                 // findIndex は条件に合う最初の番号を返す
                 const n = plan.findIndex((item) => walked >= item.start_km && walked < item.end_km);
-                // 区間が変わったら曲を切りかえる(流していたときだけ続けて流す)
-                if (n >= 0 && n != current) {
+                if (spotify) {
+                    // Spotify はフルの曲なので、終わったら自動で次へ進む
+                    // 位置では、今の曲より先の区間に入ったときだけ切りかえる(前の曲には戻さない)
+                    if (n > section && playing) {
+                        section = n;
+                        if (n > current) {
+                            playSpotify(n);
+                        }
+                    }
+                } else if (n >= 0 && n != current) {
+                    // 試聴は、区間が変わったら曲を切りかえる(流していたときだけ続けて流す)
                     setTrack(n, !audio.paused);
                 }
                 checkGoal();
             }, () => {
                 // 位置がわからないときは、曲の操作だけで使ってもらう
                 document.querySelector("#progress").hidden = false;
+                if (spotifyLogin) {
+                    document.querySelector("#progress").textContent = "現在地がわからないので、曲は順番どおりに流れます";
+                }
                 // くり返さず、30秒で次の曲へ進む(上の ended)
                 audio.loop = false;
             }, { enableHighAccuracy: true });

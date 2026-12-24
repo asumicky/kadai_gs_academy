@@ -1,4 +1,8 @@
 <?php
+// Spotify にログインしているかを調べる(引換券 = リフレッシュトークンがあればログイン済み)
+session_start();
+$spotify_login = ($_SESSION["spotify_refresh"] ?? "") != "";
+
 // 「条件を変える」で plan.php から戻ってきたときは前に入力した値が届く
 // 初めて開いたときは何も届かないので ?? "" で空にする
 // ?? は「左がなければ右を使う」という意味
@@ -27,6 +31,21 @@ $artist = $_POST["artist"] ?? "";
 <body>
     <main>
         <h1>散歩の準備</h1>
+
+        <!-- Spotify でフルの曲を流すためのログイン(ログインしなくても試聴で使える) -->
+        <!-- ログインすると画面が移って入力が消えるので、入力欄より上に置く -->
+        <div class="spotify-login">
+            <?php if ($spotify_login) { ?>
+                <p>Spotify にログイン中。曲をフルで流します</p>
+                <!-- 連携をやめるボタン(トークンを消す) -->
+                <form action="spotify-logout.php" method="post">
+                    <button type="submit" class="spotify-button">連携を解除</button>
+                </form>
+            <?php } else { ?>
+                <p>曲は30秒の試聴で流れます。Spotify Premium の登録済みの人は、フルで流せます</p>
+                <a class="spotify-button" href="spotify-login.php">Spotify でログイン</a>
+            <?php } ?>
+        </div>
 
         <!-- 入力した内容を plan.php(散歩プランの画面)に送る -->
         <!-- value に前の値を入れておくと「条件を変える」で戻ったときに入力が残る -->

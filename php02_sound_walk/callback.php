@@ -5,13 +5,16 @@ include("config.php");
 
 //①stateの値が正しいかどうかを確かめる
 //Spotifyに送ったstateの値と、戻ってきたときのstateの値が同じでなければ、なりすましの可能性があるので
-if (($_GET['state'] ?? '') !== ($_SESSION['spotify_auth_state'] ?? '')) {
+//セッションに state がないとき(このページを直接開いたとき)も止める
+$state = $_SESSION['spotify_auth_state'] ?? '';
+if ($state === '' || ($_GET['state'] ?? '') !== $state) {
   echo "Spotifyから戻ってきたときのstateの値が正しくありません。なりすましの可能性があります。";
   exit();
 }
 //同意しないを押したときはcodeの代わりにerrorが届く
 if (!isset($_GET["code"])) {
   echo "Spotifyのログインでエラーが発生しました。";
+  echo '<br><a href="start.php">散歩の準備に戻る</a>';
   exit();
 }
 
@@ -39,10 +42,15 @@ $data = json_decode($res, true);
 if ($code != 200 || !isset($data["access_token"])) {
   //エラーの番号を出しておくと、うまくいかないときに原因を探しやすい
   echo "Spotifyのログインでエラーが発生しました。(" . $code . ")";
+  echo '<br><a href="start.php">散歩の準備に戻る</a>';
   exit();
 }
 $_SESSION["spotify_token"] = $data["access_token"];
 $_SESSION["spotify_refresh"] = $data["refresh_token"] ?? "";
 //入場証(トークン)が切れる時刻(今の時刻 + 使える秒数)
 $_SESSION["spotify_expires"] = time() + $data["expires_in"];
-echo "Spotifyのログインに成功しました。";
+//使い終わった state は消す
+unset($_SESSION["spotify_auth_state"]);
+//ログインできたら、散歩の準備の画面に戻る
+header("Location: start.php");
+exit();

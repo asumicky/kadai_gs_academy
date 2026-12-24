@@ -955,3 +955,62 @@ form:has(#mode-time:checked) .panel-kcal {
   align-items: center;
   justify-content: center;
 }
+
+/* ===== Spotify ===== */
+
+/* 散歩の準備の画面のログイン */
+.spotify-login {
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--light);
+  border-radius: var(--radius-m);
+}
+.spotify-login p {
+  font-size: 12px;
+}
+
+/* ログイン・連携を解除・OPEN SPOTIFY の小さなボタン */
+.spotify-button {
+  display: inline-block;
+  width: auto;
+  margin-top: 10px;
+  padding: 10px 16px;
+  background: var(--black);
+  color: var(--white);
+  border-radius: var(--radius-m);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* 散歩中の画面のロゴとリンクの行 */
+.spotify-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.spotify-row[hidden],
+.start-bar button[hidden],
+.queue img[hidden] {
+  display: none;
+}
+.spotify-row img {
+  width: 90px;                    /* ガイドラインでは70px以上 */
+  height: auto;
+}
+.spotify-row .spotify-button {
+  margin-top: 0;
+}
+
+/* 押せないボタンは薄くする */
+button:disabled {
+  opacity: 0.4;
+}
+
+/* 長いアーティスト名は1行で切って「…」にする(プレイヤーの高さが変わらないように) */
+.player-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
