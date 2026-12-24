@@ -3,10 +3,14 @@
 
 // セッションを使い始める(callback.php で入れたトークンを取り出すため)
 session_start();
+// Client ID と Secret を読む(トークンの取り直しに使う)
+include("config.php");
+// トークンを返す関数 get_spotify_token を読む
+include("spotify-token.php");
 
 // ===== トークンがあるか確かめる =====
-// セッションからトークンを取り出す。なければ空の文字にする
-$token = $_SESSION['spotify_token'] ?? '';
+// 使えるトークンをもらう。切れそうなときは、関数の中で自動で取り直す
+$token = get_spotify_token($spotify_client_id, $spotify_client_secret);
 // トークンがなければ、ログインページへのリンクだけを出して終わる
 if($token == ""){
     echo '<a href="spotify-login.php">Spotifyにログインしてください</a>';

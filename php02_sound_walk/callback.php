@@ -43,4 +43,6 @@ if ($code != 200 || !isset($data["access_token"])) {
 }
 $_SESSION["spotify_token"] = $data["access_token"];
 $_SESSION["spotify_refresh"] = $data["refresh_token"] ?? "";
+//入場証(トークン)が切れる時刻(今の時刻 + 使える秒数)
+$_SESSION["spotify_expires"] = time() + $data["expires_in"];
 echo "Spotifyのログインに成功しました。";
