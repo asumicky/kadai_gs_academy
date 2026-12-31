@@ -1,0 +1,12 @@
+# php02_sound_walk フォルダの設定(Apache が読む)
+# config.php には DB のパスワードが入っているので、ブラウザから直接開けないようにする
+# create.php などが include で読むのには影響しない(サーバーの中で読むため)
+# PHP が動かない設定ミスが起きても、中身が文字のまま見えないようにする二重の守り
+<FilesMatch "^config(\.sample)?\.php$">
+  Require all denied
+</FilesMatch>
+
+# .htaccess 自体も開けないようにする
+<Files ".htaccess">
+  Require all denied
+</Files>
